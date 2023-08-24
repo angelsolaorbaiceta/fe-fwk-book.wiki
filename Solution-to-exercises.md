@@ -1294,3 +1294,179 @@ The result is the new array:
 ```js
 ['C', 'K', 'A', 'B']
 ```
+
+
+# Chapter 8 — The reconciliation algorithm: patching the DOM
+
+
+## Exercise 8.1
+
+For this exercise, first create an html file with the following content:
+
+```html
+<html>
+  <head>
+    <title>Exercise 1</title>
+  </head>
+
+  <body>
+    <div>
+      <p>One</p>
+      <p>Three</p>
+    </div>
+  </body>
+</html>
+```
+
+Then, in the browser's console, you can use the following JavaScript code to insert a new `<p>` element between the two existing ones:
+
+```js
+const div = document.querySelector('div')
+const three = div.querySelectorAll('p').item(1)
+const two = document.createElement('p')
+two.textContent = 'Two'
+
+div.insertBefore(two, three)
+```
+
+
+## Exercise 8.2
+
+Copy and paste the `areNodesEqual()` and the `DOM_TYPES` code into the console.
+Don't forget that you should leave out the `export` keyword when you paste the code into the console.
+Then test the cases described in the exercise.
+
+Two text nodes with the same text:
+
+```js
+areNodesEqual(
+  { type: 'text', value: 'foo' },
+  { type: 'text', value: 'foo' },
+)
+// true
+```
+
+Two text nodes with different text:
+
+```js
+areNodesEqual(
+  { type: 'text', value: 'foo' },
+  { type: 'text', value: 'bar' },
+)
+// true
+```
+
+An element node and a text node:
+
+```js
+areNodesEqual(
+  { type: 'element', tag: 'p' },
+  { type: 'text', value: 'foo' },
+)
+// false
+```
+
+An `<p>` element node and a `<div>` element node:
+
+```js
+areNodesEqual(
+  { type: 'element', tag: 'p' },
+  { type: 'element', tag: 'div' },
+)
+// false
+```
+
+Two `<p>` element nodes with different text content:
+
+```js
+areNodesEqual(
+  {
+    type: 'element',
+    tag: 'p',
+    children: [{ type: 'text', value: 'foo' }],
+  },
+  {
+    type: 'element',
+    tag: 'p',
+    children: [{ type: 'text', value: 'bar' }],
+  },
+)
+// true
+```
+
+
+## Exercise 8.3
+
+You want to first serve the examples folder.
+Place your terminal at the project's root folder and run the following command:
+
+```sh
+$ npm run serve:examples
+```
+
+Let's start with the TODOs application from chapter 6.
+If you open the Elements tab in Chrome (or the Inspector tab in Firefox) and inspect the DOM modifications that happen when you add a new TODO item, you'll see that the entire page is repainted.
+
+<img src="https://github.com/angelsolaorbaiceta/fe-fwk-book/assets/7513343/ef217caa-750e-4a66-8632-47206099a3d1" alt="With the previous version of your framework, the entire page is repainted when a new TODO is added" width="700" />
+
+
+A similar thing happens when you mark a TODO item as completed.
+
+<img src="https://github.com/angelsolaorbaiceta/fe-fwk-book/assets/7513343/d1023654-55a7-4c8f-90dd-5937e82fde16" alt="With the previous version of your framework, the entire page is repainted when a TODO is marked as completed" width="700" />
+
+
+Now open the same application from this chapter and inspect the DOM modifications that happen when you add a new TODO item.
+You'll see that only the added item is repainted.
+Hooray! Your reconciliation algorithm is working!
+
+<img src="https://github.com/angelsolaorbaiceta/fe-fwk-book/assets/7513343/ae11dc56-79a9-4221-9b46-5b1098b9bd52" alt="With the new version of your framework, only the added item is repainted when a new TODO is added" width="700" />
+
+
+Try marking a TODO item as completed.
+In this case, only the `<ul>` item that contained the completed item is repainted.
+
+<img src="https://github.com/angelsolaorbaiceta/fe-fwk-book/assets/7513343/8181c741-b9f1-4e92-84d8-0cd83ec3f1af" alt="With the new version of your framework, only the parent of the completed item is repainted when a TODO is marked as completed" width="700" />
+
+
+## Exercise 8.4
+
+For this exercise, you first want to locate the framework file in the browser's debugger.
+If you're using chrome, then you want to open the Sources tab and locate the framework file there.
+
+<img src="https://github.com/angelsolaorbaiceta/fe-fwk-book/assets/7513343/845ca637-efe0-459e-84a6-86f4c3bb25cd" alt="Locating the framework file in Chrome's debugger" width="700" />
+
+
+If you're using Firefox, then you want to open the Debugger tab and locate the framework file there.
+
+<img src="https://github.com/angelsolaorbaiceta/fe-fwk-book/assets/7513343/5971d929-164d-425a-8723-a0159c34fea8" alt="Locating the framework file in Firefox's debugger" width="700" />
+
+
+Next, locate the `patchDOM()` function and set a breakpoint in its first line.
+
+<img src="https://github.com/angelsolaorbaiceta/fe-fwk-book/assets/7513343/fe59398e-5fd0-47e7-82dc-427314fa678f" alt="Setting a breakpoint in the patchDOM() function" width="700" />
+
+
+Having that breakpoint set allows you to stop the execution every time the `patchDOM()` function is called, and then you can compare the old and new virtual DOM trees.
+Type a letter in the input field to see the `patchDOM()` function being called.
+
+<img src="https://github.com/angelsolaorbaiceta/fe-fwk-book/assets/7513343/25170172-cfde-40b6-af3d-83151318cf18" alt="The patchDOM() function is called when you type a letter in the input field" width="700" />
+
+
+The first time the breakpoint is hit, the old and new virtual DOM trees are the top-level fragment nodes: `<h1>`, `<div>` and `<ul>`.
+If you recall, the `patchDOM()` function starts from the very top and moves down the tree, comparing the old and new nodes.
+You have to click the "Resume execution" button a couple of times until the two compared virtual nodes are the `<input>` where you wrote a letter.
+
+<img src="https://github.com/angelsolaorbaiceta/fe-fwk-book/assets/7513343/8394b0d2-13c5-4388-8c88-407d91e14f4b" alt="Comparing the old and new input fields" width="700" />
+
+As you can see, the `value` property of the `<input>` node is an empty string in the old virtual DOM tree, and it's the letter you typed in the new virtual DOM tree.
+You can step over the lines of code to see how the `patchAttrs()` function does its job.
+
+Remove or disable the break point so that you can write a new TODO without interruptions.
+Before hitting the Add button, set the breakpoint again.
+Click the add button and then click the "Resume execution" button a couple of times until the two compared virtual nodes are the `<ul>` node and the `<li>` node you just added.
+
+<img src="https://github.com/angelsolaorbaiceta/fe-fwk-book/assets/7513343/4f1707b1-da87-4a6e-8092-7fb6481199bd" alt="Comparing the old and new <ul> and <li> nodes" width="700" />
+
+In this case, the old children of the `<ul>` node are the three `<li>` nodes that were already there, and the new children are the four `<li>` nodes, including the one you just added.
+I'll leave it as a experiment for you to step over the lines of code and see how the `patchChildren()` function does its job.
+Take some time to examine how your code is modifying the DOM; this will help you understand how the reconciliation algorithm works.
