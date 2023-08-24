@@ -578,3 +578,515 @@ Done greeting!
 ```
 
 Your `Dispatcher` is working perfectly!
+
+
+# Chapter 6 — Publishing and using your framework's first version
+
+## Exercise 6.1
+
+You can find the solution in the _examples/ch06/counter/_ directory.
+As you can see, for a such a simple application I used just an HTML file named _counter.html_.
+Create a similar file for your application and write the following base HTML code:
+
+```html
+<html>
+  <head>
+    <title>Counter</title>
+  </head>
+
+  <body>
+    <h1>Counter</h1>
+  </body>
+</html>
+```
+
+Serve the application by running the `serve:examples` script:
+
+```sh
+$ npm run serve:examples
+```
+
+Your browser will open the root of the _examples/_ directory at _http://127.0.0.1:8080/_.
+Navigate to the _counter/_ directory and open the _counter.html_ file.
+You should see the title of the application, _Counter_, in the browser's tab.
+
+Then, add a `<script>` tag to the `<head>` of the HTML file, and import the framework from the _unpkg.com_ CDN.
+Define the `state` and `reducers` objects:
+
+```diff
+<html>
+  <head>
+++  <script type="module">
+++    import {
+++      createApp,
+++      h,
+++      hString,
+++      hFragment,
+++    } from 'https://unpkg.com/fe-fwk@1'
+++
+++    const state = { count: 0 }
+++    const reducers = {
+++      add: (state) => ({ count: state.count + 1 }),
+++      sub: (state) => ({ count: state.count - 1 }),
+++    }
+++  </script>
+
+    <title>Counter</title>
+  </head>
+
+  <body>
+    <h1>Counter</h1>
+  </body>
+</html>
+```
+
+Next, define the view function:
+
+```diff
+<html>
+  <head>
+    <script type="module">
+      import {
+        createApp,
+        h,
+        hString,
+        hFragment,
+      } from 'https://unpkg.com/fe-fwk@1'
+
+      const state = { count: 0 }
+      const reducers = {
+        add: (state) => ({ count: state.count + 1 }),
+        sub: (state) => ({ count: state.count - 1 }),
+      }
+
+++      function View(state, emit) {
+++      return hFragment([
+++        h('button', { on: { click: () => emit('sub') } }, ['-']),
+++        h('span', {}, [hString(state.count)]),
+++        h('button', { on: { click: () => emit('add') } }, ['+']),
+++      ])
+++    }
+    </script>
+
+    <title>Counter</title>
+  </head>
+
+  <body>
+    <h1>Counter</h1>
+  </body>
+</html>
+```
+
+Lastly, create the application and mount it to the DOM:
+
+```diff
+<html>
+  <head>
+    <script type="module">
+      import {
+        createApp,
+        h,
+        hString,
+        hFragment,
+      } from 'https://unpkg.com/fe-fwk@1'
+
+      const state = { count: 0 }
+      const reducers = {
+        add: (state) => ({ count: state.count + 1 }),
+        sub: (state) => ({ count: state.count - 1 }),
+      }
+
+      function View(state, emit) {
+        return hFragment([
+          h('button', { on: { click: () => emit('sub') } }, ['-']),
+          h('span', {}, [hString(state.count)]),
+          h('button', { on: { click: () => emit('add') } }, ['+']),
+        ])
+      }
+
+++    createApp({ state, view: View, reducers }).mount(document.body)
+    </script>
+
+    <title>Counter</title>
+  </head>
+
+  <body>
+    <h1>Counter</h1>
+  </body>
+</html>
+```
+
+Reload the browser and you should see the counter application working, similar to the figure below.
+
+<img src="https://github.com/angelsolaorbaiceta/fe-fwk-book/assets/7513343/62b27000-e9d3-449b-9731-f1668701c760" alt="The counter application" width="500" />
+
+Try clicking the buttons and make sure the counter is incremented and decremented accordingly.
+
+
+## Exercise 6.2
+
+You can find the solution in the _examples/ch06/tic-tac-toe/_ directory.
+This time, since the game logic is a bit more complex, I decided to split the code into three different files:
+
+* _game.js_: contains the game logic
+* _tictactoe.js_: contains the view function and the code to create and mount the application
+* _tictactoe.html_: contains the HTML code
+
+Go ahead and create those files in the _examples/ch06/tic-tac-toe/_ directory.
+Then, add the following code to the _tictactoe.html_ file:
+
+```html
+<html>
+  <head>
+    <script type="module" src="tictactoe.js"></script>
+    <title>Tic Tac Toe</title>
+  </head>
+
+  <body>
+    <h1>Tic Tac Toe</h1>
+  </body>
+</html>
+```
+
+We'll need to come back to this file later to add some CSS styles.
+But let's first focus on the _game.js_ file.
+In this file, you need to define the `state` object and the `markReducer()` reducer function that creates a new state object based on the current state and the mark that was played.
+You wrote this function in exercise 5.2, so you can copy it from there:
+
+```js
+export function makeInitialState() {
+  return {
+    board: [
+      [null, null, null],
+      [null, null, null],
+      [null, null, null],
+    ],
+    player: 'X',
+    draw: false,
+    winner: null,
+  }
+}
+
+export function markReducer(state, { row, col }) {
+  if (row > 3 || row < 0 || col > 3 || col < 0) {
+    throw new Error('Invalid move')
+  }
+
+  if (state.board[row][col]) {
+    throw new Error('Invalid move')
+  }
+
+  const newBoard = [
+    [...state.board[0]],
+    [...state.board[1]],
+    [...state.board[2]],
+  ]
+  newBoard[row][col] = state.player
+
+  const newPlayer = state.player === 'X' ? 'O' : 'X'
+  const winner = checkWinner(newBoard, state.player)
+  const draw = !winner && newBoard.every((row) => row.every((cell) => cell))
+
+  return {
+    board: newBoard,
+    player: newPlayer,
+    draw,
+    winner,
+  }
+}
+```
+
+What's left is to define the `checkWinner()` function.
+This function receives the board and the player that just played as arguments, and returns that player if he or she covered a row, column or diagonal with his or her marks, or `null` otherwise.
+Only the player who just played can win, so we don't need to check the other player.
+
+Write the `checkWinner()` function in the _game.js_ file, as follows:
+
+```js
+function checkWinner(board, player) {
+  for (let i = 0; i < 3; i++) {
+    if (checkRow(board, i, player)) {
+      return player
+    }
+
+    if (checkColumn(board, i, player)) {
+      return player
+    }
+  }
+
+  if (checkMainDiagonal(board, player)) {
+    return player
+  }
+
+  if (checkSecondaryDiagonal(board, player)) {
+    return player
+  }
+
+  return null
+}
+```
+
+Let's now fill in those missing functions:
+
+```js
+function checkRow(board, idx, player) {
+  const row = board[idx]
+  return row.every((cell) => cell === player)
+}
+
+function checkColumn(board, idx, player) {
+  const column = [board[0][idx], board[1][idx], board[2][idx]]
+  return column.every((cell) => cell === player)
+}
+
+function checkMainDiagonal(board, player) {
+  const diagonal = [board[0][0], board[1][1], board[2][2]]
+  return diagonal.every((cell) => cell === player)
+}
+
+function checkSecondaryDiagonal(board, player) {
+  const diagonal = [board[0][2], board[1][1], board[2][0]]
+  return diagonal.every((cell) => cell === player)
+}
+```
+
+Next, let's work on the view of the application.
+In the _tictactoe.js_ file, you need to import your framework, and then define the `View()` component.
+We'll break down the view into two components: the `Header()` and `Board()`:
+
+```js
+import { createApp, h, hFragment } from 'https://unpkg.com/fe-fwk@1'
+
+function View(state, emit) {
+  return hFragment([Header(state), Board(state, emit)])
+}
+
+function Header(state) {
+  // TODO: implement me
+}
+
+function Board(state, emit) {
+  // TODO: implement me
+}
+```
+
+The `Header()` component is pretty simple: it just renders current player, or who's won the game, or that the game ended in a draw.
+You want to return an `<h3>` element in all cases, but with different contents and CSS classes.
+You'll use the classes to add different colors to the text: green for the winner and orange for the draw:
+
+```js
+function Header(state) {
+  if (state.winner) {
+    return h('h3', { class: 'win-title' }, [`Player ${state.winner} wins!`])
+  }
+
+  if (state.draw) {
+    return h('h3', { class: 'draw-title' }, [\`It's a draw!`])
+  }
+
+  return h('h3', {}, [\`It's ${state.player}'s turn!`])
+}
+```
+
+Let's focus on the board now.
+We'll use a `<table>` element for it where every row is rendered by another component, which we'll call `Row()`.
+When a player has won or there's a draw, we want to add a CSS class to the `<table>` element to prevent the user from clicking the cells:
+
+```js
+function Board(state, emit) {
+  const freezeBoard = state.winner || state.draw
+
+  return h('table', { class: freezeBoard ? 'frozen' : '' }, [
+    h(
+      'tbody',
+      {},
+        state.board.map((row, i) => Row({ row, i }, emit))
+    ),
+  ])
+}
+```
+
+Let's implement the missing `Row()` component now.
+A row is rendered as a `<tr>` element (a table's row), and each cell is rendered by another component, which we'll call `Cell()`.
+Each cell is a `<td>` element (a table's cell).
+Inside the `<td>` is either a `<span>` element with the player's mark, or a `<div>` element that the user can click on to mark the cell:
+
+```js
+function Row({ row, i }, emit) {
+  return h(
+    'tr',
+    {},
+    row.map((cell, j) => Cell({ cell, i, j }, emit))
+  )
+}
+
+function Cell({ cell, i, j }, emit) {
+  const mark = cell
+    ? h('span', { class: 'cell-text' }, [cell])
+    : h(
+        'div',
+        {
+          class: 'cell',
+          on: { click: () => emit('mark', { row: i, col: j }) },
+        },
+        []
+      )
+
+  return h('td', {}, [mark])
+}
+```
+
+Next, you want to import the `makeInitialState()` and `makeReducer()` functions from the game.js_ file, and then create the application's view:
+
+```diff
+    import { createApp, h, hFragment } from 'https://unpkg.com/fe-fwk@1'
+++  import { makeInitialState, markReducer } from './game.js'
+
+    function View(state, emit) {
+      return hFragment([Header(state), Board(state, emit)])
+    }
+```
+
+Write the `Header` component:
+
+```js
+function Header(state) {
+  if (state.winner) {
+     return h('h3', { class: 'win-title' },
+     [`Player ${state.winner} wins!`])
+  }
+
+  if (state.draw) {
+    return h('h3', { class: 'draw-title' }, [`It's a draw!`])
+  }
+
+  return h('h3', {}, [`It's ${state.player}'s turn!`])
+}
+```
+
+Write the `Board` component:
+
+
+```js
+function Board(state, emit) {
+  const freezeBoard = state.winner || state.draw
+
+  return h('table', { class: freezeBoard ? 'frozen' : '' }, [
+    h(
+      'tbody',
+      {},
+      state.board.map((row, i) => Row({ row, i }, emit))
+    ),
+  ])
+}
+
+function Row({ row, i }, emit) {
+  return h(
+    'tr',
+    {},
+    row.map((cell, j) => Cell({ cell, i, j }, emit))
+  )
+}
+
+function Cell({ cell, i, j }, emit) {
+  const mark = cell
+    ? h('span', { class: 'cell-text' }, [cell])
+    : h(
+        'div',
+        {
+          class: 'cell',
+          on: { click: () => emit('mark', { row: i, col: j }) },
+        },
+        []
+      )
+
+  return h('td', {}, [mark])
+}
+```
+
+Then, create the application instance putting it all together:
+
+
+```js
+createApp({
+  state: makeInitialState(),
+  reducers: {
+    mark: markReducer,
+  },
+  view: View,
+}).mount(document.body)
+```
+
+Last, let's add some CSS to make the application look nicer.
+Inside the _tictactoe.html_ file, add the following `<style>` element, with the CSS rules:
+
+```html
+<html>
+  <head>
+    <script type="module" src="tictactoe.js"></script>
+
+    <style>
+      body {
+        text-align: center;
+      }
+ 
+      table {
+        margin: 4em auto;
+        border-collapse: collapse;
+      }
+      table.frozen {
+        pointer-events: none;
+      }
+  
+      tr:not(:last-child) {
+        border-bottom: 1px solid black;
+      }
+  
+      td {
+        width: 6em;
+        height: 6em;
+        text-align: center;
+      }
+      td:not(:last-child) {
+        border-right: 1px solid black;
+      }
+      td.winner {
+        background-color: lightgreen;
+        border: 3px solid seagreen;
+      }
+
+      .win-title {
+        color: seagreen;
+      }
+      .draw-title {
+        color: darkorange;
+      }
+
+      .cell {
+        width: 100%;
+        height: 100%;
+        cursor: pointer;
+      }
+      .cell-text {
+        font-size: 3em;
+        font-family: monospace;
+      }
+    </style>
+
+    <title>Tic Tac Toe</title>
+  </head>
+
+  <body>
+    <h1>Tic Tac Toe</h1>
+  </body>
+</html>
+----
+
+And that's it!
+Your tic-tac-toe application is ready to be played, and it should look similar to the figure below.
+
+<img src="https://github.com/angelsolaorbaiceta/fe-fwk-book/assets/7513343/c576df76-2d03-4c52-92ca-ec0cf9db5351" alt="The tic-tac-toe application: in the first image, it's player O's turn, in the second image, player X has won. The third image shows the draw case." width="700" />
+
+
+It might not be the first time you implement a tic-tac-toe game, but I'm pretty confident it's the first one you implement using a framework you built yourself.
+Go ahead and add that to your resume!
