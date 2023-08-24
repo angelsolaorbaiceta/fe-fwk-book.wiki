@@ -1,20 +1,20 @@
-= Chapter 2
+# Chapter 2 — Vanilla JavaScript—like in the old days
 
-== Exercise 2.1
+## Exercise 2.1
 
 To add some nice CSS, first create a _styles.css_ file in the _examples/ch02_ directory and load it from the HTML file's `<head>` tag, like so:
 
 ```diff
-<head>
-  <meta charset="UTF-8" />
-  <meta http-equiv="X-UA-Compatible" content="IE=edge" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <head>
+      <meta charset="UTF-8" />
+      <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+      <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-++<link rel="stylesheet" href="styles.css" />
-  <script type="module" src="todos.js"></script>
+++    <link rel="stylesheet" href="styles.css" />
+      <script type="module" src="todos.js"></script>
 
-  <title>My TODOs</title>
-</head>
+      <title>My TODOs</title>
+    </head>
 ```
 
 Then, add the following CSS rules to the _styles.css_ file to use the Roboto font:
@@ -27,6 +27,7 @@ body {
   width: 500px;
   margin: 2em auto;
 }
+```
 
 Add some CSS rules to center the application, add some padding to the input field and the button, and to place the label on top of the input field, displayed in italic font:
 
@@ -55,15 +56,16 @@ input {
 }
 ```
 
+
 Feel free to experiment and add your own styles to the application.
 The result of using the styles above is shown below.
 
-![ch02_f12_orbaiceta](https://github.com/angelsolaorbaiceta/fe-fwk-book/assets/7513343/7990a083-46ed-40d3-9946-d73d550efb0c)
+<img src="https://github.com/angelsolaorbaiceta/fe-fwk-book/assets/7513343/7990a083-46ed-40d3-9946-d73d550efb0c" alt="TODOS application" width="500" />
 
 Looking much nicer, don't you think?
 
 
-== Exercise 2.2
+## Exercise 2.2
 
 To add a transition to the button, for when it gets enabled or disabled, you can use the following CSS rules:
 
@@ -82,7 +84,7 @@ That's the transition you've just added.
 When you remove the characters from the input field, the button's text color smoothly transitions back to gray.
 
 
-== Exercise 2.3
+## Exercise 2.3
 
 Implementing the crossed-out to-dos feature is a bit more challenging that it appears at first sight.
 You need to change how the state is stored to keep track of whether a to-do is done or not:
@@ -100,15 +102,15 @@ Then you need to change the code in all the places where the sate is used.
 For example, inside the `renderTodoInReadMode()` you need to change the following line:
 
 ```diff
---span.textContent = todo
-++span.textContent = todo.description
+--  span.textContent = todo
+++  span.textContent = todo.description
 ```
 
 And in the `renderTodoInEditMode()` function, you need to change the following line:
 
 ```diff
---input.value = todo
-++input.value = todo.description
+--  input.value = todo
+++  input.value = todo.description
 ```
 
 You also need to edit the code in the `addTodo()` and `updateTodo()` functions.
@@ -117,50 +119,50 @@ I leave this part as an exercise for you to do.
 Then, when the Done button is clicked, the `removeTodo()` function needs to set the `done` property of the to-do to `true` instead of removing it from the array:
 
 ```diff
-function removeTodo(index) {
---  todos.splice(index, 1)
---  todosList.childNodes[index].remove()
-++  todos[index].done = true
-}
+    function removeTodo(index) {
+--    todos.splice(index, 1)
+--    todosList.childNodes[index].remove()
+++    todos[index].done = true
+    }
 ```
 
 And lastly, you need to modify the `renderTodoInReadMode()` so that, when a to-do is done, it adds a class to the `<span>` element to cross out the text, doesn't include the Done button, and doesn't allow the user to edit the to-do:
 
 ```diff
-function renderTodoInReadMode(todo) {
-  const li = document.createElement('li')
+  function renderTodoInReadMode(todo) {
+    const li = document.createElement('li')
 
-  const span = document.createElement('span')
-  span.textContent = todo.description
+    const span = document.createElement('span')
+    span.textContent = todo.description
 
 ++  if (todo.done) {
 ++    span.classList.add('done')
 ++  }
 
 ++  if (!todo.done) {
-    span.addEventListener('dblclick', () => {
-      const idx = todos.indexOf(todo)
+      span.addEventListener('dblclick', () => {
+        const idx = todos.indexOf(todo)
 
-      todosList.replaceChild(
-        renderTodoInEditMode(todo),
-        todosList.childNodes[idx]
-      )
-    })
+        todosList.replaceChild(
+          renderTodoInEditMode(todo),
+          todosList.childNodes[idx]
+        )
+      })
 ++  }
-  li.append(span)
+    li.append(span)
 
 ++  if (!todo.done) {
-    const button = document.createElement('button')
-    button.textContent = 'Done'
-    button.addEventListener('click', () => {
-      const idx = todos.indexOf(todo)
-      removeTodo(idx)
-    })
-    li.append(button)
+      const button = document.createElement('button')
+      button.textContent = 'Done'
+      button.addEventListener('click', () => {
+        const idx = todos.indexOf(todo)
+        removeTodo(idx)
+      })
+      li.append(button)
 ++  }
 
-  return li
-}
+    return li
+  }
 ```
 
 And add the following CSS rule to the _styles.css_ file (or inside a `<style>` tag in the document's `<head>`) to cross out the text:
@@ -173,46 +175,46 @@ And add the following CSS rule to the _styles.css_ file (or inside a `<style>` t
 
 You can see the result below.
 
-![ch02_f13_orbaiceta](https://github.com/angelsolaorbaiceta/fe-fwk-book/assets/7513343/d01713ec-cd60-4424-9f09-e599d6c4b025)
+<img src="https://github.com/angelsolaorbaiceta/fe-fwk-book/assets/7513343/d01713ec-cd60-4424-9f09-e599d6c4b025" alt="" width="500" />
 
 Now, when a to-do is done, it's crossed out and the Done button is removed.
 
 
-== Exercise 2.4
+## Exercise 2.4
 
 To prevent the user from adding the same to-do multiple times, you need to check if the to-do already exists in the array before adding it.
 The comparison should be done against the trimmed and lowercased version of the to-do's description.
 In case the to-do already exists, you can show an alert to the user:
 
 ```diff
-function addTodo() {
-  const description = addTodoInput.value
+    function addTodo() {
+      const description = addTodoInput.value
 
-++if (todoExists(description)) {
-++  alert('Todo already exists')
-++  return
-++}
+++    if (todoExists(description)) {
+++      alert('Todo already exists')
+++      return
+++    }
 
-  todos.push(description)
-  const todo = renderTodoInReadMode(description)
-  todosList.append(todo)
+      todos.push(description)
+      const todo = renderTodoInReadMode(description)
+      todosList.append(todo)
 
-  addTodoInput.value = ''
-  addTodoButton.disabled = true
-}
+      addTodoInput.value = ''
+      addTodoButton.disabled = true
+    }
 
-++function todoExists(description) {
-++  const cleanTodos = todos.map((todo) => todo.trim().toLowerCase())
-++  return cleanTodos.includes(description.trim().toLowerCase())
-++}
+++  function todoExists(description) {
+++    const cleanTodos = todos.map((todo) => todo.trim().toLowerCase())
+++    return cleanTodos.includes(description.trim().toLowerCase())
+++  }
 ```
 
 If you try now to add a to-do that's already in your list, you'll see an alert like the one below.
 
-![ch02_f14_orbaiceta](https://github.com/angelsolaorbaiceta/fe-fwk-book/assets/7513343/77a1c608-c631-4f50-b1e0-771e04535288)
+<img src="https://github.com/angelsolaorbaiceta/fe-fwk-book/assets/7513343/77a1c608-c631-4f50-b1e0-771e04535288" alt="" width="500" />
 
 
-== Exercise 2.5
+## Exercise 2.5
 
 You can use the Web Speech API to read out loud the to-dos when they're added to the list.
 To read a text out loud, you need to create a [https://developer.mozilla.org/en-US/docs/Web/API/SpeechSynthesisUtterance](`SpeechSynthesisUtterance` object) and set its `text` property to the text you want to read.
@@ -221,37 +223,37 @@ You can get the list of voices available in the browser using the [https://devel
 Last, call the `speakingSynthesis.speak()` method to read the text out loud:
 
 ```diff
-function addTodo() {
-  const description = addTodoInput.value
+    function addTodo() {
+      const description = addTodoInput.value
 
-  todos.push(description)
-  const todo = renderTodoInReadMode(description)
-  todosList.append(todo)
+      todos.push(description)
+      const todo = renderTodoInReadMode(description)
+      todosList.append(todo)
 
-  addTodoInput.value = ''
-  addTodoButton.disabled = true
+      addTodoInput.value = ''
+      addTodoButton.disabled = true
 
-++  readTodo(description)
-}
+++    readTodo(description)
+    }
 
-++function readTodo(description) {
-++  const message = new SpeechSynthesisUtterance()
-++  message.text = description
-++  message.voice = speechSynthesis.getVoices()[0]
-++  speechSynthesis.speak(message)
-++}
+++  function readTodo(description) {
+++    const message = new SpeechSynthesisUtterance()
+++    message.text = description
+++    message.voice = speechSynthesis.getVoices()[0]
+++    speechSynthesis.speak(message)
+++  }
 ```
 
 Enjoy!
 
-= Chapter 3
 
-== Exercise 3.1
+# Chapter 3 — Rendering and the virtual DOM
+
+## Exercise 3.1
 
 Given the following HTML:
 
-[source, html]
-----
+```html
 <div id="app">
   <h1>TODOs</h1>
   <input type="text" placeholder="What needs to be done?">
@@ -269,32 +271,29 @@ Given the following HTML:
     </li>
   </ul>
 </div>
-----
-
+```
 
 The virtual DOM diagram for it would be the following:
 
-.The virtual DOM for the HTML in exercise 1
-image::https://github.com/angelsolaorbaiceta/fe-fwk-book/assets/7513343/e48ac25d-dfd0-48db-879c-fc5f73234823[vdom, 700]
+<img src="https://github.com/angelsolaorbaiceta/fe-fwk-book/assets/7513343/e48ac25d-dfd0-48db-879c-fc5f73234823" alt="vdom" width="700" />
 
-== Exercise 3.2
+
+## Exercise 3.2
 
 Given the following HTML:
 
-[source, html]
-----
+```html
 <h1 class="title">My counter</h1>
 <div class="container">
   <button>decrement</button>
   <span>0</span>
   <button>increment</button>
 </div>
-----
+```
 
 Here's how you can use the `hFragment()` and `h()` functions to create its virtual DOM:
 
-[source, javascript]
-----
+```js
 hFragment([
   h('h1', { class: 'title' }, ['My counter']),
   h('div', { class: 'container' }, [
@@ -303,15 +302,14 @@ hFragment([
     h('button', {}, ['increment'])
   ])
 ])
-----
+```
 
 
-=== Exercise 3.3
+## Exercise 3.3
 
 Here's the `lipsum()` function:
 
-[source, javascript]
-----
+```js
 function lipsum(n) {
   const text = `Lorem ipsum dolor sit amet, consectetur adipiscing elit, 
     sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut 
@@ -322,26 +320,25 @@ function lipsum(n) {
     Array(n).fill(h('p', {}, [text]))
   )
 }
-----
+```
 
 Note that I had to split the lines of the `text` variable to make it fit in the page.
 You can keep it in a single line in your code.
 
-=== Exercise 3.4
+
+## Exercise 3.4
 
 Here's the code for the `MessageComponent()`:
 
-[source, javascript]
-----
+```js
 function MessageComponent({ level, message }) {
   return h('div', { class: `message message--${level}` }, [message])
 }
-----
+```
 
 You could complement this component with some CSS rules to add colors to the different levels of messages, and a bit of padding and border to make them look nicer:
 
-[source, css]
-----
+```css
 .message {
   padding: 1rem;
   border: 1px solid black;
@@ -358,4 +355,4 @@ You could complement this component with some CSS rules to add colors to the dif
 .message--error {
   background-color: #F9CBCD;
 }
-----
+```
