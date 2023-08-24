@@ -357,11 +357,12 @@ You could complement this component with some CSS rules to add colors to the dif
 }
 ```
 
+
 # Chapter 4 — Mounting and destroying the virtual DOM
 
 ## Exercise 4.1
 
-For this exercise, you first need to open your local--or favorite--newspaper website and inspect the DOM.
+For this exercise, you first need to open your local—or favorite—newspaper website and inspect the DOM.
 Locate where the headline of the article is, and select it in the inspector, as in the figure below.
 (When you have an element highlighted in the inspector, you can reference it in the console by using the `$0` variable.)
 
@@ -455,3 +456,125 @@ As you can see, the `el` references of the virtual nodes have all been removed.
 If you check the DOM, you'll see that all the nodes were correctly removed from the DOM, but the `<div>` element that was the parent of the fragment was not removed, as it was created by the newspaper website, not by you.
 (Remember that the fragment's `el` reference points to the parent element where the fragment children were mounted.)
 
+
+# Chapter 5 — State management and the application's lifecycle
+
+
+## Exercise 5.1
+
+For this simple application, we can use two commands:
+
+* `'increment-count'` — increments the counter by one.
+* `'decrement-count'` — decrements the counter by one.
+
+These commands are mapped to the browser's `click` event on the buttons as illustrated in the figure below.
+
+<img src="https://github.com/angelsolaorbaiceta/fe-fwk-book/assets/7513343/288d4042-ed05-42f2-a40b-19c7eff1f1ed" alt="The commands are mapped to the browser's click event on the buttons" width="500" />
+
+
+Exercise 5.2 — Challenge
+
+For the state, we need four things:
+
+* The 3x3 board of the game (a 2D array of `null`, `X`, or `O`)
+* Who the current player is (`X` or `O`)
+* Whether the game ended in a draw (`true` or `false`).
+* Who the winner of the game is (`X`, `O`, or `null` if no one has won yet).
+
+Let's create a function that returns the initial state of the application:
+
+```js
+function makeInitialState() {
+  return {
+    board: [
+      [null, null, null],
+      [null, null, null],
+      [null, null, null],
+    ],
+    player: 'X',
+    draw: false,
+    winner: null,
+  }
+}
+```
+
+At the start of the game, the board is empty, the current player is `X`, there's no draw, and there's no winner yet.
+
+The only way players can interact with the application is by clicking the board, thus we only need one command, which we'll call `'mark'`.
+This command's payload will be the coordinates of the cell that the player has clicked (the row and column).
+
+The reducer function for the `'mark'` command will update the board, switch the current player, and set who the winner is, if any.
+The reducer function will throw an error if the player clicks on a cell that's already marked or if the player clicks on a cell that doesn't exist—those cases should be prevented by the view.
+Then, the reducer creates a new and updated board, switches the current player, and checks if the player who just marked the board is the winner.
+If there isn't a winner, the reducer checks if the board is full, in which case the game ends in a draw.
+
+Here's the code for the reducer function:
+
+```js
+function markReducer(state, { row, col }) {
+  if (row > 3 || row < 0 || col > 3 || col < 0) {
+    throw new Error('Invalid move')
+  }
+
+  if (state.board[row][col]) {
+    throw new Error('Invalid move')
+  }
+
+  const newBoard = [
+    [...state.board[0]], 
+    [...state.board[1]], 
+    [...state.board[2]],
+  ]
+  newBoard[row][col] = state.player
+
+  const newPlayer = state.player === 'X' ? 'O' : 'X'
+  const winner = checkWinner(newBoard, state.player)
+  const draw = !winner && newBoard.every(
+    (row) => row.every((cell) => cell)
+  )
+
+  return {
+    board: newBoard,
+    player: newPlayer,
+    draw,
+    winner,
+  }
+}
+```
+
+There's a function, `checkWinner()`, that checks if there's a winner.
+We haven't implemented this function for this exercise, but you can attempt to implement it yourself if you feel adventurous.
+You'll need it for an exercise in the next chapter.
+
+
+## Exercise 5.3
+
+First of all, copy and paste the code for the `Dispatcher` class into the browser's console.
+Then, create an instance of the `Dispatcher` class and subscribe a handler for a command named `'greet'`.
+Lastly, add an after-command handler:
+
+```js
+const dispatcher = new Dispatcher()
+
+dispatcher.subscribe('greet', (name) => {
+  console.log(\`Hello, ${name}!`)
+})
+dispatcher.afterEveryCommand(() => {
+  console.log('Done greeting!')
+})
+```
+
+Now, call the `dispatch()` method with the command name `'greet'` and the payload `'John'`:
+
+```js
+dispatcher.dispatch('greet', 'John')
+```
+
+You should see the following output in the console:
+
+```
+Hello, John!
+Done greeting!
+```
+
+Your `Dispatcher` is working perfectly!
