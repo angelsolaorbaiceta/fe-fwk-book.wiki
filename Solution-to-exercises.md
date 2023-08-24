@@ -62,6 +62,7 @@ The result of using the styles above is shown below.
 
 Looking much nicer, don't you think?
 
+
 ## Exercise 2.2
 
 To add a transition to the button, for when it gets enabled or disabled, you can use the following CSS rules:
@@ -81,7 +82,7 @@ That's the transition you've just added.
 When you remove the characters from the input field, the button's text color smoothly transitions back to gray.
 
 
-## Exercise 3.3
+## Exercise 2.3
 
 Implementing the crossed-out to-dos feature is a bit more challenging that it appears at first sight.
 You need to change how the state is stored to keep track of whether a to-do is done or not:
@@ -176,22 +177,21 @@ You can see the result below.
 
 Now, when a to-do is done, it's crossed out and the Done button is removed.
 
-Exercise {chapter}.4
+
+## Exercise 2.4
 
 To prevent the user from adding the same to-do multiple times, you need to check if the to-do already exists in the array before adding it.
 The comparison should be done against the trimmed and lowercased version of the to-do's description.
 In case the to-do already exists, you can show an alert to the user:
 
-[source,js]
-[subs="+quotes"]
-----
+```diff
 function addTodo() {
   const description = addTodoInput.value
 
-  **if (todoExists(description)) {
-    alert('Todo already exists')
-    return
-  }**
+++if (todoExists(description)) {
+++  alert('Todo already exists')
+++  return
+++}
 
   todos.push(description)
   const todo = renderTodoInReadMode(description)
@@ -201,17 +201,15 @@ function addTodo() {
   addTodoButton.disabled = true
 }
 
-**function todoExists(description) {
-  const cleanTodos = todos.map((todo) => todo.trim().toLowerCase())
-  return cleanTodos.includes(description.trim().toLowerCase())
-}**
-----
+++function todoExists(description) {
+++  const cleanTodos = todos.map((todo) => todo.trim().toLowerCase())
+++  return cleanTodos.includes(description.trim().toLowerCase())
+++}
+```
 
-If you try now to add a to-do that's already in your list, you'll see an alert like the one in Figure <<ch2-figure-todos-alert>>.
+If you try now to add a to-do that's already in your list, you'll see an alert like the one below.
 
-[#ch2-figure-todos-alert, reftext={chapter}.{counter:figure}]
-.Alert shown when trying to add a to-do that already exists
-image::../images/ch02/ch02_f14_orbaiceta.png[]
+![ch02_f14_orbaiceta](https://github.com/angelsolaorbaiceta/fe-fwk-book/assets/7513343/77a1c608-c631-4f50-b1e0-771e04535288)
 
 
 ## Exercise 2.5
