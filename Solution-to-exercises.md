@@ -472,7 +472,7 @@ These commands are mapped to the browser's `click` event on the buttons as illus
 <img src="https://github.com/angelsolaorbaiceta/fe-fwk-book/assets/7513343/288d4042-ed05-42f2-a40b-19c7eff1f1ed" alt="The commands are mapped to the browser's click event on the buttons" width="500" />
 
 
-Exercise 5.2 — Challenge
+## Exercise 5.2 — Challenge
 
 For the state, we need four things:
 
