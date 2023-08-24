@@ -1080,7 +1080,7 @@ Inside the _tictactoe.html_ file, add the following `<style>` element, with the 
     <h1>Tic Tac Toe</h1>
   </body>
 </html>
-----
+```
 
 And that's it!
 Your tic-tac-toe application is ready to be played, and it should look similar to the figure below.
