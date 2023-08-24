@@ -424,10 +424,9 @@ Inspecting the DOM, you can see that the section was added to the article (figur
 For this exercise, you want to print to the console the `section` vdom tree that you created in the previous exercise.
 Simply type in the browser's console:
 
-[source,js]
-----
+```js
 section
-----
+```
 
 You'll see something similar to the figure below.
 
@@ -438,7 +437,7 @@ As expected, the fragment's `el` reference points to the parent element where th
 The `el` references of the paragraph and link, naturally point at the `<p>` and `<a>` elements that were created out of them.
 
 
-Exercise 4.4
+## Exercise 4.4
 
 For this exercise, you need to remove the section that you added to the article in the previous exercise.
 To do that, you need to use the `destroyDOM()` function that you implemented in this chapter.
