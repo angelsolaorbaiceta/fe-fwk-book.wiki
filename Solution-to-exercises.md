@@ -175,3 +175,73 @@ You can see the result below.
 ![ch02_f13_orbaiceta](https://github.com/angelsolaorbaiceta/fe-fwk-book/assets/7513343/d01713ec-cd60-4424-9f09-e599d6c4b025)
 
 Now, when a to-do is done, it's crossed out and the Done button is removed.
+
+Exercise {chapter}.4
+
+To prevent the user from adding the same to-do multiple times, you need to check if the to-do already exists in the array before adding it.
+The comparison should be done against the trimmed and lowercased version of the to-do's description.
+In case the to-do already exists, you can show an alert to the user:
+
+[source,js]
+[subs="+quotes"]
+----
+function addTodo() {
+  const description = addTodoInput.value
+
+  **if (todoExists(description)) {
+    alert('Todo already exists')
+    return
+  }**
+
+  todos.push(description)
+  const todo = renderTodoInReadMode(description)
+  todosList.append(todo)
+
+  addTodoInput.value = ''
+  addTodoButton.disabled = true
+}
+
+**function todoExists(description) {
+  const cleanTodos = todos.map((todo) => todo.trim().toLowerCase())
+  return cleanTodos.includes(description.trim().toLowerCase())
+}**
+----
+
+If you try now to add a to-do that's already in your list, you'll see an alert like the one in Figure <<ch2-figure-todos-alert>>.
+
+[#ch2-figure-todos-alert, reftext={chapter}.{counter:figure}]
+.Alert shown when trying to add a to-do that already exists
+image::../images/ch02/ch02_f14_orbaiceta.png[]
+
+
+## Exercise 2.5
+
+You can use the Web Speech API to read out loud the to-dos when they're added to the list.
+To read a text out loud, you need to create a [https://developer.mozilla.org/en-US/docs/Web/API/SpeechSynthesisUtterance](`SpeechSynthesisUtterance` object) and set its `text` property to the text you want to read.
+Then you need to set the `voice` property to one of the voices available in the browser.
+You can get the list of voices available in the browser using the [https://developer.mozilla.org/en-US/docs/Web/API/SpeechSynthesis/getVoices](`speechSynthesis.getVoices()`) method.
+Last, call the `speakingSynthesis.speak()` method to read the text out loud:
+
+```diff
+function addTodo() {
+  const description = addTodoInput.value
+
+  todos.push(description)
+  const todo = renderTodoInReadMode(description)
+  todosList.append(todo)
+
+  addTodoInput.value = ''
+  addTodoButton.disabled = true
+
+++  readTodo(description)
+}
+
+++function readTodo(description) {
+++  const message = new SpeechSynthesisUtterance()
+++  message.text = description
+++  message.voice = speechSynthesis.getVoices()[0]
+++  speechSynthesis.speak(message)
+++}
+```
+
+Enjoy!
