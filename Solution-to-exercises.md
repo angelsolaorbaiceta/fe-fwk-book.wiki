@@ -356,3 +356,103 @@ You could complement this component with some CSS rules to add colors to the dif
   background-color: #F9CBCD;
 }
 ```
+
+# Chapter 4 — Mounting and destroying the virtual DOM
+
+## Exercise 4.1
+
+For this exercise, you first need to open your local--or favorite--newspaper website and inspect the DOM.
+Locate where the headline of the article is, and select it in the inspector, as in the figure below.
+(When you have an element highlighted in the inspector, you can reference it in the console by using the `$0` variable.)
+
+<img src="https://github.com/angelsolaorbaiceta/fe-fwk-book/assets/7513343/bf05664e-0922-4488-9de9-01aa8907931c" alt="Article's headline in the DOM" width="700" />
+
+Next, open the console and paste the code that you need for the `hString()` and `mountDOM()` functions to work.
+That includes the `DOM_TYPES` object and the `createTextNode()` function.
+Then, create a text virtual node with the text "OMG, so interesting!" and use the `mountDOM()` function to insert the text inside the `<div>` that contains the headline of the article:
+
+```js
+const node = hString('OMG, so interesting!')
+mountDOM(node, $0)
+```
+
+You can see the result below.
+
+<img src="https://github.com/angelsolaorbaiceta/fe-fwk-book/assets/7513343/cffa75d2-c8b1-41f9-9a77-4b79204fd970" alt="Inserting text inside the headline of an article" width="700" />
+
+If head over to the inspector and inspect the `<div>` element that contains the headline, you'll see that the text you just inserted is there (see the figure below).
+
+<img src="https://github.com/angelsolaorbaiceta/fe-fwk-book/assets/7513343/94a3cbb4-cf45-43d6-9bb2-25d08a9d27e8" alt="Locating the inserted text in the DOM" width="700" />
+
+As you can see, the text is inside the `<div>` element, beside the `<h1>` element that contains the headline.
+
+
+## Exercise 4.2
+
+This exercise's solution is similar to the previous one.
+This time you need to find where the paragraphs (`<p>`) of the article are located in the DOM, and select that element; that's where you'll mount your virtual nodes.
+
+Then, create the vdom for the section you'll add to the article:
+
+```js
+const section = hFragment([
+  h('h2', {}, ['Very important news']),
+  h('p', {}, ['such news, many importance, too fresh, wow']),
+  h(
+    'a',
+    {
+      href: 'https://en.wikipedia.org/wiki/Doge_(meme)',
+    },
+    ['Doge!'],
+  ),
+])
+```
+
+Then, mount the section in the DOM:
+
+```js
+mountDOM(section, $0)
+```
+
+Inspecting the DOM, you can see that the section was added to the article (figure below).
+
+<img src="https://github.com/angelsolaorbaiceta/fe-fwk-book/assets/7513343/3411649e-9887-42c3-b6e5-4b2c71e0a601" alt="Inserting a section inside an article" width="700" />
+
+
+## Exercise 4.3
+
+For this exercise, you want to print to the console the `section` vdom tree that you created in the previous exercise.
+Simply type in the browser's console:
+
+[source,js]
+----
+section
+----
+
+You'll see something similar to the figure below.
+
+<img src="https://github.com/angelsolaorbaiceta/fe-fwk-book/assets/7513343/a44d61a8-1aea-40ab-8000-fd88e8e31d08" alt="Printing the section vdom tree to the console" width="700" />
+
+
+As expected, the fragment's `el` reference points to the parent element where the fragment children were mounted (in my case, it was the `<div>` element that contains the article's paragraphs).
+The `el` references of the paragraph and link, naturally point at the `<p>` and `<a>` elements that were created out of them.
+
+
+Exercise 4.4
+
+For this exercise, you need to remove the section that you added to the article in the previous exercise.
+To do that, you need to use the `destroyDOM()` function that you implemented in this chapter.
+You'll need to copy/paste the `destroyDOM()` function in the console, and then call it with the `section` vdom tree as an argument in the console:
+
+```js
+destroyDOM(section)
+```
+
+Then, you can inspect the `section` vdom again (figure below).
+
+<img src="https://github.com/angelsolaorbaiceta/fe-fwk-book/assets/7513343/7c6a87fa-f7de-46c1-9453-b2ea4dbf7660" alt="Inspecting the section vdom tree after removing it from the DOM" width="700" />
+
+As you can see, the `el` references of the virtual nodes have all been removed.
+If you check the DOM, you'll see that all the nodes were correctly removed from the DOM, but the `<div>` element that was the parent of the fragment was not removed, as it was created by the newspaper website, not by you.
+(Remember that the fragment's `el` reference points to the parent element where the fragment children were mounted.)
+
