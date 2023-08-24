@@ -1,6 +1,6 @@
-# Chapter 2
+= Chapter 2
 
-## Exercise 2.1
+== Exercise 2.1
 
 To add some nice CSS, first create a _styles.css_ file in the _examples/ch02_ directory and load it from the HTML file's `<head>` tag, like so:
 
@@ -63,7 +63,7 @@ The result of using the styles above is shown below.
 Looking much nicer, don't you think?
 
 
-## Exercise 2.2
+== Exercise 2.2
 
 To add a transition to the button, for when it gets enabled or disabled, you can use the following CSS rules:
 
@@ -82,7 +82,7 @@ That's the transition you've just added.
 When you remove the characters from the input field, the button's text color smoothly transitions back to gray.
 
 
-## Exercise 2.3
+== Exercise 2.3
 
 Implementing the crossed-out to-dos feature is a bit more challenging that it appears at first sight.
 You need to change how the state is stored to keep track of whether a to-do is done or not:
@@ -178,7 +178,7 @@ You can see the result below.
 Now, when a to-do is done, it's crossed out and the Done button is removed.
 
 
-## Exercise 2.4
+== Exercise 2.4
 
 To prevent the user from adding the same to-do multiple times, you need to check if the to-do already exists in the array before adding it.
 The comparison should be done against the trimmed and lowercased version of the to-do's description.
@@ -212,7 +212,7 @@ If you try now to add a to-do that's already in your list, you'll see an alert l
 ![ch02_f14_orbaiceta](https://github.com/angelsolaorbaiceta/fe-fwk-book/assets/7513343/77a1c608-c631-4f50-b1e0-771e04535288)
 
 
-## Exercise 2.5
+== Exercise 2.5
 
 You can use the Web Speech API to read out loud the to-dos when they're added to the list.
 To read a text out loud, you need to create a [https://developer.mozilla.org/en-US/docs/Web/API/SpeechSynthesisUtterance](`SpeechSynthesisUtterance` object) and set its `text` property to the text you want to read.
@@ -243,3 +243,119 @@ function addTodo() {
 ```
 
 Enjoy!
+
+= Chapter 3
+
+== Exercise 3.1
+
+Given the following HTML:
+
+[source, html]
+----
+<div id="app">
+  <h1>TODOs</h1>
+  <input type="text" placeholder="What needs to be done?">
+
+  <ul>
+    <li>
+      <input type="checkbox">
+      <label>Buy milk</label>
+      <button>Remove</button>
+    </li>
+    <li>
+      <input type="checkbox">
+      <label>Buy eggs</label>
+      <button>Remove</button>
+    </li>
+  </ul>
+</div>
+----
+
+
+The virtual DOM diagram for it would be the following:
+
+.The virtual DOM for the HTML in exercise 1
+image::https://github.com/angelsolaorbaiceta/fe-fwk-book/assets/7513343/e48ac25d-dfd0-48db-879c-fc5f73234823[vdom, 700]
+
+== Exercise 3.2
+
+Given the following HTML:
+
+[source, html]
+----
+<h1 class="title">My counter</h1>
+<div class="container">
+  <button>decrement</button>
+  <span>0</span>
+  <button>increment</button>
+</div>
+----
+
+Here's how you can use the `hFragment()` and `h()` functions to create its virtual DOM:
+
+[source, javascript]
+----
+hFragment([
+  h('h1', { class: 'title' }, ['My counter']),
+  h('div', { class: 'container' }, [
+    h('button', {}, ['decrement']),
+    h('span', {}, ['0']),
+    h('button', {}, ['increment'])
+  ])
+])
+----
+
+
+=== Exercise 3.3
+
+Here's the `lipsum()` function:
+
+[source, javascript]
+----
+function lipsum(n) {
+  const text = `Lorem ipsum dolor sit amet, consectetur adipiscing elit, 
+    sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut 
+    enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi 
+    ut aliquip ex ea commodo consequat.`
+
+  return hFragment(
+    Array(n).fill(h('p', {}, [text]))
+  )
+}
+----
+
+Note that I had to split the lines of the `text` variable to make it fit in the page.
+You can keep it in a single line in your code.
+
+=== Exercise 3.4
+
+Here's the code for the `MessageComponent()`:
+
+[source, javascript]
+----
+function MessageComponent({ level, message }) {
+  return h('div', { class: `message message--${level}` }, [message])
+}
+----
+
+You could complement this component with some CSS rules to add colors to the different levels of messages, and a bit of padding and border to make them look nicer:
+
+[source, css]
+----
+.message {
+  padding: 1rem;
+  border: 1px solid black;
+}
+
+.message--info {
+  background-color: #C5E0EF;
+}
+
+.message--warning {
+  background-color: #FFFAD5;
+}
+
+.message--error {
+  background-color: #F9CBCD;
+}
+----
