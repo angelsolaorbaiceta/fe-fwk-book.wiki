@@ -1090,3 +1090,207 @@ Your tic-tac-toe application is ready to be played, and it should look similar t
 
 It might not be the first time you implement a tic-tac-toe game, but I'm pretty confident it's the first one you implement using a framework you built yourself.
 Go ahead and add that to your resume!
+
+
+# Chapter 7 — The reconciliation algorithm: diffing virtual trees
+
+## Exercise 7.1
+
+The HTML for the old virtual tree is:
+
+```html
+<div id="abc" style="color: blue;">
+  <p class="foo">Hello</p>
+  <p class="foo bar">World</p>
+</div>
+```
+
+And the HTML for the new virtual tree is:
+
+```html
+<div id="def" style="color: red;">
+  <p class="fox">Hi</p>
+  <span class="foo">there</span>
+  <p class="baz bar">World!</p>
+</div>
+```
+
+## Exercise 7.2
+
+To disallow the user to call the `mount()` method more than once, you can add a property called `isMounted` to the application object and set it to `true` when the `mount()` method is called.
+Then, you can check if the `mounted` property is `true` before calling the `mount()` method.
+If so, throw an error:
+
+```diff
+export function createApp({ state, view, reducers = {} }) {
+  let parentEl = null
+  let vdom = null
+++let isMounted = false
+
+  // -- snip -- //
+
+  return {
+    mount(_parentEl) {
+++    if (isMounted) {
+++      throw new Error('The application is already mounted')
+++    }
+
+      parentEl = _parentEl
+      vdom = view(state, emit)
+      mountDOM(vdom, parentEl)
+
+++    isMounted = true
+    },
+
+    unmount() {
+      destroyDOM(vdom)
+      vdom = null
+      subscriptions.forEach((unsubscribe) => unsubscribe())
+
+++    isMounted = false
+    },
+  }
+}
+```
+
+
+## Exercise 7.3
+
+Here are the tests I implemented for the `objectsDiff()` function in the project (I'm using the [https://vitest.dev/](vitest) testing library).
+You can find the tests inside the *__tests__/objects.test.js* file.
+
+```js
+import { expect, test } from 'vitest'
+import { objectsDiff } from '../utils/objects'
+
+test('same object, no change', () => {
+  const oldObj = { foo: 'bar' }
+  const newObj = { foo: 'bar' }
+  const { added, removed, updated } = objectsDiff(oldObj, newObj)
+
+  expect(added).toEqual([])
+  expect(removed).toEqual([])
+  expect(updated).toEqual([])
+})
+
+test('add key', () => {
+  const oldObj = {}
+  const newObj = { foo: 'bar' }
+  const { added, removed, updated } = objectsDiff(oldObj, newObj)
+
+  expect(added).toEqual(['foo'])
+  expect(removed).toEqual([])
+  expect(updated).toEqual([])
+})
+
+test('remove key', () => {
+  const oldObj = { foo: 'bar' }
+  const newObj = {}
+  const { added, removed, updated } = objectsDiff(oldObj, newObj)
+
+  expect(added).toEqual([])
+  expect(removed).toEqual(['foo'])
+  expect(updated).toEqual([])
+})
+
+test('update value', () => {
+  const arr = [1, 2, 3]
+  const oldObj = { foo: 'bar', arr }
+  const newObj = { foo: 'baz', arr }
+  const { added, removed, updated } = objectsDiff(oldObj, newObj)
+
+  expect(added).toEqual([])
+  expect(removed).toEqual([])
+  expect(updated).toEqual(['foo'])
+})
+```
+
+
+## Exercise 7.4
+
+Here's another sequence of operations that transform the `[A, B, C]` array into the `[C, B, D]` array:
+
+1. Move `C` from `i=2` to `i=1`. Result: `[A, C, B]`
+2. Add `D` at `i=3`. Result: `[A, C, B, D]`
+3. Remove `A` at `i=0`. Result: `[C, B, D]`
+
+
+## Exercise 7.5
+
+Let's apply to the `[A, B, C]` array the following sequence of operations:
+
+```js
+[
+  {op: 'remove', index: 0, item: 'A'}
+  {op: 'move', originalIndex: 2, from: 1, index: 0, item: 'C'}
+  {op: 'noop', index: 1, originalIndex: 1, item: 'B'}
+  {op: 'add', index: 2, item: 'D'}
+]
+```
+
+1. Remove `A` at `i=0`. Result: `[B, C]`
+2. Move `C` (originally at 2) from `i=1` to `i=0`. Result: `[C, B]`
+3. Noop `B` at `i=1`. Result: `[C, B]`
+4. Add `D` at `i=2`. Result: `[C, B, D]`
+
+As expected, the result is the `[C, B, D]` array.
+
+
+## Exercise 7.6
+
+Here's the implementation of the `applyArraysDiffSequence()` function:
+
+```js
+function applyArraysDiffSequence(oldArray, diffSeq) {
+  return diffSeq.reduce((array, { op, item, index, from }) => {
+    switch (op) {
+      case ARRAY_DIFF_OP.ADD:
+        array.splice(index, 0, item)
+        break
+
+      case ARRAY_DIFF_OP.REMOVE:
+        array.splice(index, 1)
+        break
+
+      case ARRAY_DIFF_OP.MOVE:
+        array.splice(index, 0, array.splice(from, 1)[0])
+        break
+    }
+
+    return array
+  }, oldArray)
+}
+```
+
+Now, if you pass the two arrays described in the exercise to the `arraysDiffSequence()`:
+
+```js
+const oldArray = ['A', 'A', 'B', 'C']
+const newArray = ['C', 'K', 'A', 'B']
+
+const sequence = arraysDiffSequence(oldArray, newArray)
+```
+
+You get the following sequence of operations:
+
+```js
+[
+  {op: 'move', originalIndex: 3, from: 3, index: 0, item: 'C'}
+  {op: 'add', index: 1, item: 'K'}
+  {op: 'noop', index: 2, originalIndex: 0, item: 'A'}
+  {op: 'move', originalIndex: 2, from: 4, index: 3, item: 'B'}
+  {op: 'remove', index: 4, item: 'A'}
+]
+```
+
+Let's pass this sequence to the `applyArraysDiffSequence()` function, together with the old array:
+
+```js
+const result = applyArraysDiffSequence(oldArray, sequence)
+```
+
+The result is the new array:
+
+```js
+['C', 'K', 'A', 'B']
+```
