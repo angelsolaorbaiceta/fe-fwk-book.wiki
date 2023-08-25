@@ -1632,4 +1632,101 @@ You can see this illustrated in the figure below.
 <img src="https://github.com/angelsolaorbaiceta/fe-fwk-book/assets/7513343/e536e36a-61fb-4502-8802-4642d92e154b" alt="The component's root element is the parent of all the child nodes" width="800" />
 
 
-Because the operations returned by the `arraysDiffSet()` function are applied relative to the `<div>` element that the component owns, the component's offset isn't relevant in this case
+Because the operations returned by the `arraysDiffSet()` function are applied relative to the `<div>` element that the component owns, the component's offset isn't relevant in this case.
+
+
+# Chapter 10 — Component methods
+
+
+## Exercise 10.1
+
+For this exercise, you want to first define a function to fetch a random cocktail from the CocktailDB API:
+
+```js
+const url = 'https://www.thecocktaildb.com/api/json/v1/1/random.php'
+
+async function fetchRandomCocktail() {
+  const response = await fetch(url)
+  const data = await response.json()
+
+  return data.drinks[0]
+}
+```
+
+Then, here's how I wrote the code for the `RandomCocktail` component:
+
+```js
+const RandomCocktail = defineComponent({
+  state() {
+    return {
+      isLoading: false,
+      cocktail: null,
+    }
+  },
+
+  render() {
+    const { isLoading, cocktail } = this.state
+
+    if (isLoading) {
+      return hFragment([
+        h('h1', {}, ['Random Cocktail']),
+        h('p', {}, ['Loading...']),
+      ])
+    }
+
+    if (!cocktail) {
+      return hFragment([
+        h('h1', {}, ['Random Cocktail']),
+        h('button', { on: { click: this.fetchCocktail } }, [
+          'Get a cocktail',
+        ]),
+      ])
+    }
+
+    const { strDrink, strDrinkThumb, strInstructions } = cocktail
+
+    return hFragment([
+      h('h1', {}, [strDrink]),
+      h('p', {}, [strInstructions]),
+      h('img', {
+        src: strDrinkThumb,
+        alt: strDrink,
+        style: { width: '300px', height: '300px' },
+      }),
+      h(
+        'button',
+        {
+          on: { click: this.fetchCocktail },
+          style: { display: 'block', margin: '1em auto' },
+        },
+        ['Get another cocktail']
+      ),
+    ])
+  },
+
+  async fetchCocktail() {
+    this.updateState({ isLoading: true, cocktail: null })
+    const cocktail = await fetchRandomCocktail()
+
+    setTimeout(() => {
+      this.updateState({ isLoading: false, cocktail })
+    }, 1000)
+  },
+})
+```
+
+I won't explain how to mount the component in this case, as we've already done it in the previous exercises.
+The figure below shows the result of the component before a cocktail is loaded.
+
+
+<img src="https://github.com/angelsolaorbaiceta/fe-fwk-book/assets/7513343/81ca38d2-065e-4d65-8736-94ce1ac15613" alt="The RandomCocktail component before loading a cocktail" width="500" />
+
+
+Then, when I click the button, I see the loading message, and after a second, the cocktail is loaded.
+
+
+<img src="https://github.com/angelsolaorbaiceta/fe-fwk-book/assets/7513343/55295622-66ba-470b-9105-2ea99d3ed44a" alt="The RandomCocktail component after loading a cocktail" width="500" />
+
+
+I'm going to make myself a... Spice Peach Punch before I start writing next chapter.
+See you there!
