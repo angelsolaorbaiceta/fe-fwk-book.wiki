@@ -1943,3 +1943,158 @@ It compares one by one, thinking they are all the same items, until it reaches t
 
 You can find the refactored application in the book's repository, in the [_examples/ch12/todos_ folder](https://github.com/angelsolaorbaiceta/fe-fwk-book/tree/main/examples/ch12/todos).
 The answer is a bit long, so I won't include it here.
+
+
+# Chapter 13 — The component lifecycle hooks and the scheduler
+
+
+## Exercise 13.1
+
+The order of the `console.log()` resulting from running the following code is:
+
+```
+Start
+End
+Microtask 1
+Job
+Microtask 2
+Timeout
+```
+
+This is what happens:
+
+1. The `console.log('Start')` is executed immediately.
+2. The `setTimeout()` function is called, which schedules the callback that prints "Timeout" in the task queue.
+3. The `queueMicrotask()` function is called, which schedules the callback that prints "Microtask 1" in the microtask queue.
+4. The `enqueueJob()` function is called, which schedules the callback that prints "Job" in the microtask queue through the scheduler.
+5. The `queueMicrotask()` function is called again, which schedules the callback that prints "Microtask 2" in the microtask queue.
+6. The `console.log('End')` is executed immediately.
+7. The execution stack is empty, so the event loop starts processing the queues.
+8. All microtasks are executed in order, so the "Microtask 1", "Job", and "Microtask 2" lines are printed to the console.
+9. The oldest task in the task queue is executed, so the "Timeout" line is printed to the console.
+
+
+## Exercise 13.2
+
+For this exercise, you can use the locally built version of your framework.
+You can compile it by running the `npm run build` command inside the _packages/runtime_ folder.
+Then, you can create a new directory inside your _examples/_ folder and reference the built version of the framework (located at _packages/runtime/dist/<fwk-name>.js_) and work out the exercise there.
+
+Serve the exercises in the browser (`npm run serve:examples`) and open the developer tools.
+Add a "log breakpoint" inside the application's instance `mount()` method, like in the figure below.
+
+
+<img src="https://github.com/angelsolaorbaiceta/fe-fwk-book/assets/7513343/7ab7d899-1f47-44bb-8f82-bef4905efb2c" alt="Add a log breakpoint inside the application's instance mount() method" width="800" />
+
+
+It's a good idea to add a second "log break point" just after the `mountDOM()` function, to make sure the function finishes before the `onMounted()` hooks are executed.
+
+
+<img src="https://github.com/angelsolaorbaiceta/fe-fwk-book/assets/7513343/6d8853af-01ba-463f-879f-e5e4db561950" alt="Add a second log breakpoint just after the mountDOM() function" width="800" />
+
+
+Then, reload the page and check the order of the operations logged to the console.
+It's definitely as expected:
+
+```
+Mounting App component...
+Finished mounting
+Component mounted with name: Alice
+Component mounted with name: Bob
+Component mounted with name: Charlie
+Component mounted with name: Diana
+Component mounted with name: Eve
+```
+
+I'll leave it to you to debug the working of the scheduler.
+
+
+## Exercise 13.3
+
+You can find the solution to this exercise in the _exercises/ch13/todos_ folder.
+I'll cover here the most important parts of the solution.
+
+Inside the _exercises/ch13_ folder, create a new folder called _todos_.
+There, you can copy/paste the code you wrote in chapter 12, where you refactored the application to use stateful components.
+In the _todos.js_ file, remember to change the version of the framework to 4:
+
+```js
+import {
+  createApp,
+  defineComponent,
+  h,
+  hFragment,
+} from 'https://unpkg.com/fe-fwk@4' 
+```
+
+Now create a new file named _todos-repository.js_.
+Inside, write the functions to read and write the to-dos to the local storage:
+
+```js
+export function readTodos() {
+  return JSON.parse(localStorage.getItem('todos') || '[]')
+}
+
+export function writeTodos(todos) {
+  localStorage.setItem('todos', JSON.stringify(todos))
+}
+```
+
+Add an `onMounted()` function inside the `App` component that reads the to-dos from the local storage (don't forget to import the functions from the _todos-repository.js_ file):
+
+```diff
+    import {
+      createApp,
+      defineComponent,
+      h,
+      hFragment,
+    } from 'https://unpkg.com/fe-fwk@4'
+++  import { readTodos, writeTodos } from './todos-repository.js'
+
+    const App = defineComponent({
+      state() {
+        return {
+          todos: [],
+        }
+      },
+
+++    onMounted() {
+++      this.updateState({ todos: readTodos() })
+++    },
+
+      render() {
+        // --snip --//
+      }
+    })
+```
+
+Now, inside the same component, modify the `addTodo()`, `removeTodo()`, and `editTodo()` methods so that they write the to-dos to the local storage after they update the component's state: 
+
+```diff
+    addTodo(text) {
+      const todo = { id: crypto.randomUUID(), text }
+      this.updateState({ todos: [...this.state.todos, todo] })
+
+++    writeTodos(this.state.todos)
+    },
+
+    removeTodo(idx) {
+      const newTodos = [...this.state.todos]
+      newTodos.splice(idx, 1)
+      this.updateState({ todos: newTodos })
+
+++    writeTodos(this.state.todos)
+    },
+
+    editTodo({ edited, i }) {
+      const newTodos = [...this.state.todos]
+      newTodos[i] = { ...newTodos[i], text: edited }
+      this.updateState({ todos: newTodos })
+
+++    writeTodos(this.state.todos)
+    },
+```
+
+And that's all!
+Write a few to-dos, reload the page, and check that the to-dos are still there.
+
