@@ -1777,3 +1777,169 @@ const SearchField = defineComponent({
   }
 })
 ```
+
+
+# Chapter 12 — Keyed lists
+
+
+## Exercise 12.1
+
+The first challenge you face in this exercise is setting the breakpoint in the code you paste in the browser's console.
+I hope you found the solution to this problem by doing a quick search on the internet.
+In any case, here's how you can do it.
+
+If you're using Chrome:
+
+* In the console, write the name of the function you want to set the breakpoint in, without calling it (e.g. `patchChildren`, without parentheses), and press Enter.
+* The first lines of the function's code will be displayed in the console. Click it and you'll be taken to the _Sources_ tab, where the function's code is displayed.
+
+If you're using Firefox:
+
+* Open the _Debugger_ tab.
+* Click the _Search_ sub tab (in the left column, to the right of _Sources_ and _Outline_).
+* Write the name of the function you want to set the breakpoint in and click in the result that appears below.
+
+After setting a breakpoint in the `patchChildren()` function, you can run the `mountDOM()` function as indicated in the exercise.
+The breakpoint is hit and the execution is paused.
+The first time it stops is for the children inside the `<ul>`, exactly what you wanted to analyze.
+As you can see, the `arraysDiffSequence()` wasn't smart enough to know that things moved around, as you can see that it yielded three noop operations.
+
+
+<img src="https://github.com/angelsolaorbaiceta/fe-fwk-book/assets/7513343/d08872bf-1c09-4a5e-a15b-2ba7b3ab2d51" alt="The algorithm doesn't detect any movement in the children" width="800" />
+
+
+Let the first noop operation be executed.
+You want to dive into the second noop, which is the one that will get into the second `<li>` element; the one that changed.
+When you reach the `patchChildren()` function again, this time the operations are different: one remove operation followed by an add operation.
+
+
+<img src="https://github.com/angelsolaorbaiceta/fe-fwk-book/assets/7513343/af453a52-5058-418e-bc98-6e8850974a3a" alt="The algorithm detects that the second <li> element's content changed" width="800" />
+
+
+This means that, when the third element is moved into the second position, the whole tree inside the `<li>` is recreated.
+In fact, I added log breakpoints in all the children operations to see the exact execution order.
+
+<img src="https://github.com/angelsolaorbaiceta/fe-fwk-book/assets/7513343/6fc21665-df0a-4834-895f-3df06baf0c8f" alt="The execution order of the children operations" width="800" />
+
+
+First are two noops, for the first `<li>` and its text.
+Then is another noop, for the second `<li>` element, followed by removing the "Item 2" text that was inside of it.
+Next goes creating the new `<div>` and all its children inside the second `<li>` element; basically recreating the entire tree that was inside the third `<li>` element.
+Then is the noop for the third `<li>` element, followed by removing all its content... what a waste!
+Finally, the "Item 2" text is added inside the third `<li>` element.
+
+
+## Exercise 12.2
+
+Here's how you could've implemented the `MyCounter` component:
+
+```js
+const MyCounter = defineComponent({
+  state() {
+    return { count: 1 }
+  },
+
+  render() {
+    const { count } = this.state
+
+    return h('div', { style: { 'padding-left': '2em' } }, [
+      h(
+        'button',
+        {
+          on: { click: () => this.updateState({ count: count + 1 }) },
+        },
+        [hString(count)],
+      ),
+      h('span', {}, [' — ']),
+      h(
+        'button',
+        {
+          on: { click: () => this.emit('remove') },
+        },
+        ['Remove'],
+      ),
+    ])
+  },
+})
+```
+
+And here's the complete `App` component (I included the instructions of the exercise in the header of the page):
+
+```js
+const App = defineComponent({
+  state() {
+    return {
+      counters: 3,
+    }
+  },
+
+  render() {
+    const { counters } = this.state
+
+    return hFragment([
+      h('h1', {}, ['Index as key problem']),
+      h('p', {}, [
+        'Set a different count in each counter, then remove the middle one.',
+      ]),
+      h(
+        'div',
+        {},
+        Array(counters)
+          .fill()
+          .map((_, index) => {
+            return h(MyCounter, {
+              key: index,
+              on: {
+                remove: () => {
+                  this.updateState({ counters: counters - 1 })
+                },
+              },
+            })
+          }),
+      ),
+    ])
+  },
+})
+```
+
+You can now mount this application into the DOM and would get something like the figure below.
+
+
+<img src="https://github.com/angelsolaorbaiceta/fe-fwk-book/assets/7513343/4889b945-7eca-400a-b35b-48797f63a50c" alt="The application with three counters" width="600" />
+
+
+Now, if you click the "Remove" button of the second counter, you'll get the result in the figure below.
+
+
+<img src="https://github.com/angelsolaorbaiceta/fe-fwk-book/assets/7513343/bf65d561-a8b3-4f27-9751-3d6dd086ab9c" alt="The application incorrectly removes the third counter" width="600" />
+
+
+Definitely now what you wanted.
+With this exercise you can clearly see the problem of using the index as key.
+
+
+## Exercise 12.3
+
+You can use the same application as in the previous exercise, but making sure that all the `MyCounter` components have the same key.
+When you repeat the process of setting a different count in each counter and then removing the middle one, you'll get the same result as in the previous exercise.
+
+To understand why this happened, you can set a breakpoint inside the `patchChildren()` function and see what operations the `arraysDiffSequence()` function yielded.
+This is what you'll get:
+
+```js
+[
+  { op: 'noop', index: 0, originalIndex: 0 },
+  { op: 'noop', index: 1, originalIndex: 1 },
+  { op: 'remove', index: 2 }
+]
+```
+
+These operations are obviously wrong.
+The `arraysDiffSequence()` function wasn't able to differentiate the elements given in the two lists, because they all have the same key.
+It compares one by one, thinking they are all the same items, until it reaches the third element, which is missing in the second list.
+
+
+## Exercise 12.4
+
+You can find the refactored application in the book's repository, in the [_examples/ch12/todos_ folder](https://github.com/angelsolaorbaiceta/fe-fwk-book/tree/main/examples/ch12/todos).
+The answer is a bit long, so I won't include it here.
