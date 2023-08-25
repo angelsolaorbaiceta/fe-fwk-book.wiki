@@ -1481,3 +1481,155 @@ Click the add button and then click the "Resume execution" button a couple of ti
 In this case, the old children of the `<ul>` node are the three `<li>` nodes that were already there, and the new children are the four `<li>` nodes, including the one you just added.
 I'll leave it as a experiment for you to step over the lines of code and see how the `patchChildren()` function does its job.
 Take some time to examine how your code is modifying the DOM; this will help you understand how the reconciliation algorithm works.
+
+
+# Chapter 9 — Stateful components
+
+## Exercise 9.1
+
+The code for this exercise component is simple:
+
+```js
+const Coffee = defineComponent({
+  render() {
+    return hFragment([
+      h('h1', {}, ['Important news!']),
+      h('p', {}, ['I made myself coffee.']),
+      h('button', { on: { click: () => console.log('Good for you') } }, [
+        'Say congrats',
+      ]),
+    ])
+  },
+})
+```
+
+Now, you need to copy and paste the code for your framework.
+The simplest way you can do this is by opening the bundled JavaScript code in the _dist/_ folder or from unpkg.com.
+You have to remember to leave out the export statement at the end of the file (the browser's console will complain if you leave it in).
+Then, copy and paste the code for the `safeHasOwnProperty()` and `defineComponent()` functions into the console.
+Finally, copy and paste the code for the `Coffee` component into the console.
+
+You can now instantiate the component like so:
+
+```js
+const coffee = new Coffee()
+```
+
+Go to the "Elements" (in Chrome) or "Inspector" (in Firefox) tab of your browser's developer tools and look for a good candidate element where to mount your component.
+I chose the header of the _The Atlantic_ magazine website.
+Click it so that it's highlighted, and you can reference it from the console as `$0`.
+Then mount the component like so:
+
+```js
+coffee.mount($0)
+```
+
+Or at a given index, as I did in the figure below:
+
+```js
+coffee.mount($0, 1)
+```
+
+
+<img src="https://github.com/angelsolaorbaiceta/fe-fwk-book/assets/7513343/118d1ed2-3703-422d-b024-84363f4604c7" alt="Mounting the Coffee component inside The Atlantic magazine" width="8002 />
+
+
+Click the button.
+You should see the message "Good for you" in the console.
+Great!—Now, unmount the component:
+
+```js
+coffee.unmount()
+```
+
+The component should disappear from the page, as shown in the figure below.
+
+
+<img src="https://github.com/angelsolaorbaiceta/fe-fwk-book/assets/7513343/80416f8e-bbdd-4004-9e31-de709528b06b" alt="Unmounting the Coffee component from The Atlantic magazine" width="800" />
+
+
+## Exercise 9.2 — Challenge
+
+This exercise is a bit more challenging, but also more fun.
+Same as in the previous exercise, make sure you copy/paste the code for your framework into the console before you start.
+
+Here are some of the things you'll need to do:
+
+* The state should be based on external props: the window's width and height.
+This way you can make sure your button isn't rendered outside of the window.
+* Generate a random position for the button inside the `state()` function.
+* Add a `style` prop to the button to make it `position: absolute`, and add `left` and `top` CSS properties to position it.
+* When the button is clicked, generate a new random position for it and update the state.
+
+Here's how I wrote the code for the `FlyingButton` component:
+
+```js
+const FlyingButton = defineComponent({
+  state({ width, height }) {
+    return {
+      width,
+      height,
+      x: parseInt(Math.random() * width),
+      y: parseInt(Math.random() * height),
+    }
+  },
+
+  render() {
+    const { x, y, width, height } = this.state
+
+    return h(
+      'button',
+      {
+        style: {
+          position: 'absolute',
+          left: `${x}px`,
+          top: `${y}px`,
+        },
+        on: {
+          click() {
+            this.updateState({
+              x: parseInt(Math.random() * width),
+              y: parseInt(Math.random() * height),
+            })
+          },
+        },
+      },
+      ['Move'],
+    )
+  },
+})
+```
+
+I also chose the _The Atlantic_ magazine website to mount the component.
+In this case, I'm mounting it in the `<body>` element.
+The button is positioned absolutely, so it's not affected by the magazine's layout:
+
+```js
+const width = window.innerWidth
+const height = window.innerHeight
+const flyingButton = new FlyingButton({ width, height })
+
+flyingButton.mount(document.body)
+```
+
+You can see the result in the figure below.
+
+
+<img src="https://github.com/angelsolaorbaiceta/fe-fwk-book/assets/7513343/f8e43a16-43d2-46a6-b36a-fc11d19e4bf4" alt="Mounting the FlyingButton component from The Atlantic magazine" width="800" />
+
+
+When the button is clicked, it moves to a new random position.
+Isn't that fun? (Even just moderately?)
+I should be drinking beers with my friends, but instead I'm making buttons fly over a magazine's website.
+
+## Exercise 9.3
+
+The component's offset problem doesn't arise when the component's view is a single root element because, all the child nodes of the element are inside the component's root element.
+Hence, the child nodes under the root element are always moved around with respect with an element that the component owns.
+You can see this illustrated in the figure below.
+
+
+<img src="https://github.com/angelsolaorbaiceta/fe-fwk-book/assets/7513343/e536e36a-61fb-4502-8802-4642d92e154b" alt="The component's root element is the parent of all the child nodes" width="800" />
+
+
+Because the operations returned by the `arraysDiffSet()` function are applied relative to the `<div>` element that the component owns, the component's offset isn't relevant in this case
