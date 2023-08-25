@@ -1730,3 +1730,50 @@ Then, when I click the button, I see the loading message, and after a second, th
 
 I'm going to make myself a... Spice Peach Punch before I start writing next chapter.
 See you there!
+
+
+# Chapter 11 — Subcomponents—Communication via props and events
+
+
+## Exercise 11.1
+
+This is how you can define the `List` and `ListItem` components:
+
+```js
+const List = defineComponent({
+  render() {
+    const { todos } = this.props
+    return h('ul', {}, todos.map((todo) => h(ListItem, { todo })))
+  }
+})
+
+const ListItem = defineComponent({
+  render() {
+    const { todo } = this.props
+    return h('li', {}, [todo])
+  }
+})
+```
+
+
+## Exercise 11.2
+
+You need to bind the event handler's context to the parent component instance because the event handler is defined in the parent component, and you want to call it with the parent component instance as its context.
+A user expects the `this` keyword inside the event handler to refer to the parent component instance, where the event handler function is defined, not the child component instance.
+
+
+## Exercise 11.3
+
+This is how you can define the `SearchField` component:
+
+```js
+const SearchField = defineComponent({
+  render() {
+    return h('input', {
+      on: {
+        input: debounce((event) => this.emit('search', event.target.value), 500)
+      }
+    })
+  }
+})
+```
