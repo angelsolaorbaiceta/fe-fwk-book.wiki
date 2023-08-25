@@ -2098,3 +2098,93 @@ Now, inside the same component, modify the `addTodo()`, `removeTodo()`, and `edi
 And that's all!
 Write a few to-dos, reload the page, and check that the to-dos are still there.
 
+
+# Chapter 14 — Testing asynchronous components
+
+
+## Exercise 14.1
+
+Here's the order in which the `console.log()` calls are executed (tested in Chrome, Firefox, and Safari):
+
+```
+setTimeout() with resolve() as callback...
+Microtask 1
+Microtask 2
+Microtask 44
+Microtask 45
+Promise {<pending>}
+Task 1
+Task 2
+About to resolve the promise...
+Result of flush: 42
+Task 22
+```
+
+This is what happens:
+
+1. The microtask 1 is queued.
+2. The task 1 is queued.
+3. The microtask 2 is queued.
+4. The task 2 is queued.
+5. The `flushPromises()` function is called, which creates a `Promise` that immediately prints the "setTimeout()..." message, then schedules a task.
+6. The microtask 44 is queued.
+7. The task 22 is queued.
+8. The `Promise` returned by the `flushPromises()` function is awaited, which will schedule a microtask when the `setTimeout(resolve)` task is executed, and whose callback prints the "Result of flush..." message.
+(This is the mysterious `Promise {<pending>}` you see logged right after the "Microtask 45" message.)
+
+To understand this last step, recall that using `await` would be the equivalent of doing the following:
+
+```js
+function doWork() {
+  // --snip-- //
+
+  p.then((value) => {
+    console.log('Result of flush:', value)
+  })
+}
+```
+
+At this point, the state of the event loop is depicted in the figure below.
+
+
+<img src="https://github.com/angelsolaorbaiceta/fe-fwk-book/assets/7513343/bb8a1299-d968-4411-9b57-28924ba578d8" alt="The state of the event loop after the Promise returned by the flushPromises() function is awaited" width="800" />
+
+
+All the synchronous code has finished executing, the execution stack is empty, and the event loop is ready to start processing the microtasks:
+
+1. The microtask 1 is executed, which prints the "Microtask 1" message.
+2. The microtask 2 is executed, which prints the "Microtask 2" message.
+3. The microtask 44 is executed, which prints the "Microtask 44" message and enqueues a new microtask: microtask 45 (figure below).
+
+
+<img src="https://github.com/angelsolaorbaiceta/fe-fwk-book/assets/7513343/3533a15e-a1ac-46d1-b57c-204dd7cbd720" alt="Microtask 44 enqueues a new microtask: microtask 45" width="800" />
+
+
+The microtask 45 is executed, which prints the "Microtask 45" message.
+This microtask wasn't scheduled before this cycle of the event loop, but as we said, all microtasks are consumed regardless of when they were scheduled.
+
+All microtasks are now consumed, so the event loop is ready to process the oldest task, in this case, task 1.
+This task prints the "Task 1" message to the console.
+Now the event loop looks for microtasks, but there aren't any, so it processes the next task, task 2, which prints the "Task 2" message to the console.
+
+Now is the turn of the task created inside the `flushPromises()` function.
+This task prints the "About to resolve the promise..." message, then resolves the `Promise` returned by the `flushPromises()` function, which schedules a microtask whose callback prints the "Result of flush..." message.
+
+
+<img src="https://github.com/angelsolaorbaiceta/fe-fwk-book/assets/7513343/275d3af9-0aca-4a8b-ad0c-a65407e6abc6" alt="The resolve task schedules a microtask whose callback prints the 'Result of flush...' message" width="800" />
+
+
+After this step, the most important one you should understand, the status of the system is depicted in the figure below.
+
+
+<img src="https://github.com/angelsolaorbaiceta/fe-fwk-book/assets/7513343/78529c51-e0b3-48c1-95c1-724c22f51d47" alt="The state of the event loop before the Promise returned by the flushPromises() function is resolved" width="800" />
+
+
+Now, all microtasks are executed; there's only one, the one that was scheduled when the `Promise` returned by the `flushPromises()` function was resolved.
+This one prints the "Result of flush: 42" message to the console.
+
+Last, the next task is executed—the only one that is left in the task queue--which prints the "Task 22" message to the console.
+That's it.
+
+Wow!—What a ride!
+
