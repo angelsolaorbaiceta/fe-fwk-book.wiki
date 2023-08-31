@@ -12,7 +12,7 @@ The book is divided in 5 parts:
 You can read the first three parts in the book—[can buy your copy here](http://mng.bz/aM2o).
 Parts IV and V will be published in this repository.
 
-The answers to the exercises can be found in this wiki, in the "[Answers to exercises]()"
+The answers to the exercises can be found in this wiki, in the "[Solution to exercises](https://github.com/angelsolaorbaiceta/fe-fwk-book/wiki/Solution-to-exercises)".
 
 
 
