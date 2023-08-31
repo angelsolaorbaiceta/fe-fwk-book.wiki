@@ -1,7 +1,7 @@
 This is the wiki for the book "Build a web frontend framework (from scratch)." 
 In this book, you build a frontend framework yourself to learn how frontend frameworks work.
 
-The book is divided in 5 parts:
+The learning is divided in 5 parts:
 
 * _Part I_—No Framework (book)
 * _Part II_—A Basic Framework (book)
