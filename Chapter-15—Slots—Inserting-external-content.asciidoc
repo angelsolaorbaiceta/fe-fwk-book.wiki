@@ -56,7 +56,7 @@ export function hSlot(children = []) {
   }
 ----
 
-.Bla bla
+.Filling the component slot inside the `render()` method (_component.js_)
 [source, diff]
 ----
     import { mountDOM } from './mount-dom'
@@ -72,25 +72,13 @@ export function hSlot(children = []) {
       ...methods
     }) {
       class Component {
-        #isMounted = false
-        #vdom = null
-        #hostEl = null
-        #eventHandlers = null
-        #parentComponent = null
-        #dispatcher = new Dispatcher()
-        #subscriptions = []
-
-        #children = []
-++      #hasSlots = true
 
         // --snip-- //
 
         render() {
 --        return render.call(this)
 ++        const vdom = render.call(this)
-++        if (this.#hasSlots) {
-++          fillSlots(vdom, this.#children)
-++        }
+++        fillSlots(vdom, this.#children)
 ++
 ++        return vdom
         }
@@ -100,4 +88,90 @@ export function hSlot(children = []) {
   
       // --snip-- //
     }
+----
+
+
+.Setting the external content on mounting (_mount-dom.js_)
+[source, diff]
+----
+    function createComponentNode(vdom, parentEl, index, hostComponent) {
+--    const Component = vdom.tag
+++    const { tag: Component, children } = vdom
+      const { props, events } = extractPropsAndEvents(vdom)
+      const component = new Component(props, events, hostComponent)
+++    component.setExternalContent(children)
+
+      component.mount(parentEl, index)
+      vdom.component = component
+      vdom.el = component.firstElement
+    }
+----
+
+
+.Updating the component's external content when patching the DOM (_patch-dom.js_)
+[source, diff]
+----
+    function patchComponent(oldVdom, newVdom) {
+      const { component } = oldVdom
+++    const { children } = newVdom
+      const { props } = extractPropsAndEvents(newVdom)
+
+++    component.setExternalContent(children)
+      component.updateProps(props)
+
+      newVdom.component = component
+      newVdom.el = component.firstElement
+    }
+----
+
+
+.Traversing the DOM in a depth-first manner (_traverse-dom.js_)
+[source, js]
+----
+export function traverseDFS(
+  vdom,
+  processNode,
+  shouldSkipBranch = () => false,
+  parentNode = null,
+  index = null
+) {
+  if (shouldSkipBranch(vdom)) return
+
+  processNode(vdom, parentNode, index)
+
+  if (vdom.children) {
+    vdom.children.forEach((child, i) =>
+      traverseDFS(child, processNode, shouldSkipBranch, vdom, i)
+    )
+  }
+}
+----
+
+
+.Filling the slots (_slots.js_)
+[source, js]
+----
+import { DOM_TYPES, hFragment } from './h'
+import { traverseDFS } from './traverse-dom'
+
+export function fillSlots(vdom, slotViews = []) {
+  function processNode(node, parent, index) {
+    insertViewInSlot(node, parent, index, slotViews)
+  }
+
+  traverseDFS(vdom, processNode, shouldSkipBranch)
+}
+
+function insertViewInSlot(node, parent, index, slotViews) {
+  if (node.type !== DOM_TYPES.SLOT) return
+
+  const defaultContent = node.children
+  const views = slotViews.length > 0 ? slotViews : defaultContent
+
+  parent.children.splice(index, 1, hFragment(views))
+}
+
+function shouldSkipBranch(node) {
+  return node.type === DOM_TYPES.COMPONENT
+}
 ----
