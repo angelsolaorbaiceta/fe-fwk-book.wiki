@@ -1,7 +1,94 @@
 NOTE: You can check the code written for this chapter in the https://github.com/angelsolaorbaiceta/fe-fwk-book/pull/153[#153 pull request].
 To checkout the code at the version in this chapter checkout the https://github.com/angelsolaorbaiceta/fe-fwk-book/releases/tag/ch15[tag `ch15`].
 
+When you create element virtual nodes using the `h()` function, the third parameter is an array of children nodes.
+These children nodes are inserted inside the parent node--the first parameter of the `h()` function.
+For example, when you create a `<section>` element with two `<p>` children, like this:
 
+[source,js]
+----
+h('section', {}, [
+  h('p', {}, 'First paragraph'),
+  h('p', {}, 'Second paragraph'),
+])
+----
+
+The resulting HTML is:
+
+[source,html]
+----
+<section>
+  <p>First paragraph</p>
+  <p>Second paragraph</p>
+</section>
+----
+
+As expected, the two `<p>` elements are inserted inside the `<section>` element.
+
+So it's now logical to ask ourselves: what happens when we create a component virtual node with children?
+Where should those children be inserted?
+
+[source,js]
+----
+h(MyComponent, {}, [
+  h('p', {}, 'First paragraph'),
+  h('p', {}, 'Second paragraph'),
+])
+----
+
+There isn't a natural place to insert the children of a component.
+Every component renders a different HTML structure, so it can't be automatically guessed by the framework were to place the children.
+The developer should be able to decide where to place the children of a component.
+Here's where the concept of _slots_ comes into play.
+
+[IMPORTANT,definition]
+.Slot
+====
+A slot is a placeholder inside a component that can be filled with external content.
+Slots can have default content, which is used when no external content is provided.
+====
+
+By creating a new type of virtual node, you can insert a slot inside a component's virtual DOM tree that can be filled with external content.
+For example, you can create a custom `Section` component that renders a `<section>` element and has a slot for the content:
+
+[source,js]
+[subs="quotes"]
+----
+const Section = defineComponent({
+  render() {
+    return h('section', {}, [
+      h('h2', {}, this.props.title),
+      **hSlot(),**
+    ])
+  },
+})
+----
+
+And you can render the component with the content you want, just by passing it as children of the component:
+
+[source,js]
+[subs="quotes"]
+----
+h(Section, { title: 'My section' }, [
+  **h('p', {}, 'First paragraph'),**
+  **h('p', {}, 'Second paragraph'),**
+])
+----
+
+Which results in:
+
+[source,html]
+----
+<section>
+  <h2>My section</h2>
+  <p>First paragraph</p>
+  <p>Second paragraph</p>
+</section>
+----
+
+In this chapter you'll learn how to implement slots in your framework, so that components can render external content.
+
+== Slots
 
 .Adding `SLOT` as a DOM type (_h.js_)
 [source,diff]
