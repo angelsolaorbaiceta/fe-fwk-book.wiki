@@ -8,8 +8,8 @@ For example, when you create a `<section>` element with two `<p>` children, like
 [source,js]
 ----
 h('section', {}, [
-  h('p', {}, 'First paragraph'),
-  h('p', {}, 'Second paragraph'),
+  h('p', {}, ['First paragraph']),
+  h('p', {}, ['Second paragraph']),
 ])
 ----
 
@@ -31,8 +31,8 @@ Where should those children be inserted?
 [source,js]
 ----
 h(MyComponent, {}, [
-  h('p', {}, 'First paragraph'),
-  h('p', {}, 'Second paragraph'),
+  h('p', {}, ['First paragraph']),
+  h('p', {}, ['Second paragraph']),
 ])
 ----
 
@@ -57,7 +57,7 @@ For example, you can create a custom `Section` component that renders a `<sectio
 const Section = defineComponent({
   render() {
     return h('section', {}, [
-      h('h2', {}, this.props.title),
+      h('h2', {}, [this.props.title]),
       **hSlot(),**
     ])
   },
@@ -70,8 +70,8 @@ And you can render the component with the content you want, just by passing it a
 [subs="quotes"]
 ----
 h(Section, { title: 'My section' }, [
-  **h('p', {}, 'First paragraph'),**
-  **h('p', {}, 'Second paragraph'),**
+  **h('p', {}, ['First paragraph']),**
+  **h('p', {}, ['Second paragraph']),**
 ])
 ----
 
