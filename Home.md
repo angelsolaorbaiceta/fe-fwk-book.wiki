@@ -22,6 +22,7 @@ The learning is divided in 5 parts:
   * _Chapter 14_—Testing asynchronous components
 * _Part IV_—Extra features (🖥 online; coming soon)
   * [_Chapter 15_—Slots—Inserting external content](https://github.com/angelsolaorbaiceta/fe-fwk-book/wiki/Chapter-15%E2%80%94Slots%E2%80%94Inserting-external-content)
+  * Chapter 16—Single Page Application routing
 * _Part V_—Advanced topics (🖥 online; coming soon)
 
 You can read the first three parts in the book—[can buy your copy here](http://mng.bz/aM2o).
