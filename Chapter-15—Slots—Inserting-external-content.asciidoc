@@ -26,7 +26,7 @@ The resulting HTML is:
 As expected, the two `<p>` elements are inserted inside the `<section>` element.
 
 So it's now logical to ask ourselves: what happens when we create a component virtual node with children?
-Where should those children be inserted?
+**Where should those children be inserted?**
 
 [source,js]
 ----
