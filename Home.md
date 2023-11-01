@@ -18,7 +18,7 @@ The learning is divided in 5 parts:
   * [_Chapter 10_—Component methods](https://livebook.manning.com/book/build-a-frontend-web-framework-from-scratch/chapter-10)
   * [_Chapter 11_—Subcomponents—Communication via props and events](https://livebook.manning.com/book/build-a-frontend-web-framework-from-scratch/chapter-11)
   * [_Chapter 12_—Keyed lists](https://livebook.manning.com/book/build-a-frontend-web-framework-from-scratch/chapter-12)
-  * _Chapter 13_—The component lifecycle hooks and the scheduler
+  * [_Chapter 13_—The component lifecycle hooks and the scheduler](https://livebook.manning.com/book/build-a-frontend-web-framework-from-scratch/chapter-13)
   * _Chapter 14_—Testing asynchronous components
 * _Part IV_—Extra features (🖥 online; coming soon)
   * [_Chapter 15_—Slots—Inserting external content](https://github.com/angelsolaorbaiceta/fe-fwk-book/wiki/Chapter-15%E2%80%94Slots%E2%80%94Inserting-external-content)
