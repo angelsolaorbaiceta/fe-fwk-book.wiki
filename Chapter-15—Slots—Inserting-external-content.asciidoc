@@ -338,3 +338,14 @@ function shouldSkipBranch(node) {
   return node.type === DOM_TYPES.COMPONENT
 }
 ----
+
+.Adding the `hSlot` to the public API
+[source,diff]
+----
+    export { createApp } from './app.js'
+    export { defineComponent } from './component.js'
+    export { DOM_TYPES, h, hFragment, hString } from './h.js'
+--  export { DOM_TYPES, h, hFragment, hString } from './h.js'
+++  export { DOM_TYPES, h, hFragment, hSlot, hString } from './h.js'
+    export { nextTick } from './scheduler.js'
+----
