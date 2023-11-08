@@ -40,6 +40,13 @@ h(MyComponent, {}, [
 
 There isn't a natural place to insert the children of a component.
 Every component renders a different HTML structure, so it can't be automatically guessed by the framework were to place the children.
+In the illustration below, where would you say the external content should be inserted?
+
+.Where should the external content be inserted inside the component's tree?
+image::https://github.com/angelsolaorbaiceta/fe-fwk-book/assets/7513343/af431308-494d-4955-a885-999c3cf5149b[width=700px]
+
+
+
 The developer has to decide where to place the children of a component.
 Here's where the concept of _slots_ comes into play.
 
