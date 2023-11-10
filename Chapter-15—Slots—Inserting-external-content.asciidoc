@@ -43,7 +43,7 @@ Every component renders a different HTML structure, so it can't be automatically
 In the illustration below, where would you say the external content should be inserted?
 
 .Where should the external content be inserted inside the component's tree?
-image::https://github.com/angelsolaorbaiceta/fe-fwk-book/assets/7513343/af431308-494d-4955-a885-999c3cf5149b[width=700px]
+image::img/ch15//ch15_01.png[width=700px]
 
 
 
