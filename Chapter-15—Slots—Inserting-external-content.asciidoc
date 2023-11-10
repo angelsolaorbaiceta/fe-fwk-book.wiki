@@ -43,7 +43,7 @@ Every component renders a different HTML structure, so it can't be automatically
 In the illustration below, where would you say the external content should be inserted?
 
 .Where should the external content be inserted inside the component's tree?
-image::img/ch15//ch15_01.png[width=800px, align="center"]
+image::img/ch15/ch15_01.png[width=800px, align="center"]
 
 
 
@@ -60,7 +60,7 @@ Slots can have default content, which is used when no external content is provid
 By creating a new type of virtual node for slots, you can tell the framework where to insert the external content of a component (figure below).
 
 .A slot virtual node indicates the framework where to insert the external content
-image::img/ch15//ch15_02.png[width=800px, align="center"]
+image::img/ch15/ch15_02.png[width=800px, align="center"]
 
 
 For example, you can create a custom `Section` component that renders a `<section>` element and has a slot for the content:
@@ -99,6 +99,11 @@ Which results in:
   <p>Second paragraph</p>
 </section>
 ----
+
+You can see the result of this example in the illustration below.
+
+.The `Section` component with external content
+image::img/ch15/ch15_03.png[width=800px, align="center"]
 
 It might happen that no content is provided for the slot, and that's perfectly fine.
 Using the example above, if no content is provided for the slot:
