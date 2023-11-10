@@ -57,7 +57,12 @@ A slot is a placeholder inside a component that can be filled with external cont
 Slots can have default content, which is used when no external content is provided.
 ====
 
-By creating a new type of virtual node for slots, you can tell the framework where to insert the external content of a component.
+By creating a new type of virtual node for slots, you can tell the framework where to insert the external content of a component (figure below).
+
+.A slot virtual node indicates the framework where to insert the external content
+image::img/ch15//ch15_02.png[width=700px]
+
+
 For example, you can create a custom `Section` component that renders a `<section>` element and has a slot for the content:
 
 [source,js]
