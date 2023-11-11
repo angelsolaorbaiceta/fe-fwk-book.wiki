@@ -157,6 +157,11 @@ The default content is rendered inside the slot:
 </section>
 ----
 
+The figure below illustrates this case of a slot that includes default content in case no external content is provided.
+
+.A slot with default content
+image::img/ch15/ch15_04.png[width=800px, align="center"]
+
 
 In this chapter you'll learn how to implement these slots in your framework.
 With them, your components will be able to render external content.
@@ -200,6 +205,118 @@ Let's now see how to render the external content inside the slot.
 
 == Filling the slots
 
+Let's review how a component is mounted in the DOM.
+First, the component is passed to the `h()` function, which creates a virtual node tree.
+For example, if you call the `h()` function with the `Section` component from the introduction, like this:
+
+[source,js]
+----
+const vdom = h(
+  Section,
+  { title: 'Doge'},
+  [
+    h('p', {}, ['Much interesting, too amuse, very framework, wow!']),
+  ]
+)
+----
+
+The `h()` function returns is a virtual node tree like the following:
+
+[source,js]
+----
+{
+  type: DOM_TYPES.COMPONENT,
+  tag: Section,
+  props: { title: 'Doge' },
+  children: [
+    {
+      type: DOM_TYPES.ELEMENT,
+      tag: 'p',
+      props: {},
+      children: [
+        {
+          type: DOM_TYPES.TEXT,
+          text: 'Much interesting, too amuse, very framework, wow!',
+        },
+      ],
+    }
+  ],
+}
+----
+
+That's all the `h()` function does!
+When this virtual node tree is then passed to the `mountDOM()` function, this determines that, since the root node type is `DOM_TYPES.COMPONENT`, it has to create a component node:
+
+[source,js]
+[subs="verbatim,quotes,macros"]
+----
+export function mountDOM(vdom, parentEl, index, hostComponent = null) {
+  _// --snip-- //_
+
+  switch (vdom.type) {
+    _// --snip-- //_
+
+    case DOM_TYPES.COMPONENT: {
+      **createComponentNode(vdom, parentEl, index, hostComponent)** <1>
+      enqueueJob(() => vdom.component.onMounted())
+      break
+    }
+
+    _// --snip-- //_
+  }
+}
+----
+<1> The node is passed to the `createComponentNode()` function
+
+Then, the `createComponentNode()` function instantiates the component, passing it the props (in our example the `title` set to `'Doge'``) and the events (which are empty in our example).
+The actual work of being mounted on the DOM is delegated to the component's `mount()` method:
+
+[source,js]
+----
+function createComponentNode(vdom, parentEl, index, hostComponent) {
+  const Component = vdom.tag
+  const { props, events } = extractPropsAndEvents(vdom) <1>
+  const component = new Component(props, events, hostComponent) <2>
+
+  component.mount(parentEl, index) <3>
+  vdom.component = component
+  vdom.el = component.firstElement
+}
+----
+<1> The props and events are extracted from the virtual node
+<2> The component is instantiated with the props, events, and host component
+<3> The component's `mount()` method is called
+
+
+But as you can see in the previous listing, you're not passing the component the external content.
+You're instantiating the component with the props and events passed to the `h()` function, but ignoring the external content, coming in the `children` property of the virtual node.
+
+Let's fix that.
+
+
+=== Saving the external content in the component
+
+To hold the external content passed to it, the component needs a new private property: `#children`.
+You could pass the external content to the component's constructor, but bear in mind that the external content can vary from render to render.
+
+Look at this example:
+
+[source,js]
+----
+h(Section, { title: 'Doge' }, [
+  isVeryInteresting 
+    ? h('p', {}, ['Much interesting, too amuse, very framework, wow!']),
+    : h('p', {}, ['Much boring, too confuse, very heartbroken, wow!']),
+])
+----
+
+As you can see, based on the value of the `isVeryInteresting` variable (which might be part of the state of the component calling the `h()` function), the component is rendered with different external content.
+
+The conclusion is that the external content must be settable not only at mounting time, but also when the component is patched.
+Thus, a setter method is the best option to hold the external content.
+
+Open the _component.js_ file and add the `#children` property to the `Component` class, as well as a method to set it's content:
+
 
 .Setting external content (_component.js_)
 [source, diff]
@@ -232,6 +349,24 @@ Let's now see how to render the external content inside the slot.
     // --snip-- //
   }
 ----
+
+
+.Setting the external content on mounting (_mount-dom.js_)
+[source, diff]
+----
+    function createComponentNode(vdom, parentEl, index, hostComponent) {
+--    const Component = vdom.tag
+++    const { tag: Component, children } = vdom
+      const { props, events } = extractPropsAndEvents(vdom)
+      const component = new Component(props, events, hostComponent)
+++    component.setExternalContent(children)
+
+      component.mount(parentEl, index)
+      vdom.component = component
+      vdom.el = component.firstElement
+    }
+----
+
 
 .Filling the component slot inside the `render()` method (_component.js_)
 [source, diff]
@@ -268,21 +403,7 @@ Let's now see how to render the external content inside the slot.
 ----
 
 
-.Setting the external content on mounting (_mount-dom.js_)
-[source, diff]
-----
-    function createComponentNode(vdom, parentEl, index, hostComponent) {
---    const Component = vdom.tag
-++    const { tag: Component, children } = vdom
-      const { props, events } = extractPropsAndEvents(vdom)
-      const component = new Component(props, events, hostComponent)
-++    component.setExternalContent(children)
 
-      component.mount(parentEl, index)
-      vdom.component = component
-      vdom.el = component.firstElement
-    }
-----
 
 
 .Updating the component's external content when patching the DOM (_patch-dom.js_)
