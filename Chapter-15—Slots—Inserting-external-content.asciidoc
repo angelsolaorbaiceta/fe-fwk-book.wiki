@@ -453,7 +453,7 @@ This is the right place to fill the slot--if the component has one.
 The slot virtual nodes can't get to the `mountDOM()` function, because they can't be mounted--they should've been replaced with the external component by the component.
 
 To fill the slots of the component, you'll implement a new function called `fillSlots()` in the next section.
-For now, let's assume that this function exists inside a file called _slots.js_.
+For now, let's assume that this function exists inside a file called _slots.js_ and that it replaces the slots it finds with the external content.
 Open your _component.js_ file and add the following code:
 
 .Filling the component slot inside the `render()` method (_component.js_)
@@ -490,11 +490,84 @@ Open your _component.js_ file and add the following code:
     }
 ----
 
-Every time the component's `render()` function is called, you can be sure there won't be any slot nodes in the virtual node tree, the component has already replaced them with the external content.
+With this change, every time the component's `render()` function is called you can be sure there won't be any slot nodes in the virtual node tree; the component has already replaced them.
+This change has performance implications.
+Let's briefly discuss them before you implement the `fillSlots()` function.
 
-This is very handy, but how does the `fillSlots()` function work?
-It has to traverse the virtual node tree in look for a slot node, and replace it with either the external content or the default content.
-Let's look at that next.
+
+=== A performance implication
+
+As you can tell from the code you just wrote, each time the `render()` method is called, the `fillSlots()` function is called.
+This functions traverses the entire virtual node tree in search of slot nodes, even if there aren't any.
+Most components don't have slots, so I bet you're thinking that this is a waste of resources.
+
+Here's the thing: you can't know if a component has slots or not until you traverse the virtual node tree--at least in principle, but I'll show you a way of getting around this in the end of the chapter.
+Some components don't have slots, some do, and some have slots, but only sometimes.
+If that sounds confusing to you, take a look at the following example:
+
+[source,js]
+[subs="verbatim,quotes,macros"]
+----
+const Section = defineComponent({
+  render() {
+    const { isLoading, title } = this.props
+
+    return h('section', {}, [
+      h('h2', {}, [title]),
+      **isLoading ? h('p', {}, ['Loading...']) : hSlot(),** <1>
+    ])
+  }
+})
+----
+<1> The slot is only rendered if the component isn't loading
+
+With conditional rendering, a component might decide to render a slot or not.
+
+You might be thinking that an easy way to know if the view of a component includes a slot is by looking at the `children` array argument in the `h()` function.
+For example, mounting the `Section` component with a slot:
+
+[source,js]
+[subs="quotes"]
+----
+h(Section, { title: 'My section' }, [
+  **h('p', {}, ['First paragraph']),**
+  **h('p', {}, ['Second paragraph']),**
+])
+----
+
+In this case you might say that the component has a slot, because the `children` array has two elements, and you'd be right.
+But remember that slots can also have default content, which is used when no external content is provided.
+So, if the `Section` component was called like this:
+
+[source,js]
+----
+h(Section, { title: 'My section' })
+----
+
+It'd still have a slot which needs to be replaced before this virtual node tree can be mounted.
+
+Another option would be to force the developer to explicitly declare when a component has slots.
+This could look something like:
+
+[source,js]
+[subs="quotes"]
+----
+const Section = defineComponent({
+  **hasSlots: true,**
+  
+  render() {
+    _// --snip-- //_
+  }
+})
+----
+
+But this adds an extra complexity to the API of the framework, and besides, developers could very easily forget to set this property.
+So, you're back to square one.
+
+I'll show you a technique to avoid traversing the virtual node tree when there aren't any slots in the end of the chapter.
+It might not be perfect, but as you'll see it gets the job done.
+
+Let's now implement the `fillSlots()` function.
 
 
 == Traversing the component's DOM
