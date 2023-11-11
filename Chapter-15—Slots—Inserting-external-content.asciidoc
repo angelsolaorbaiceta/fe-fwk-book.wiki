@@ -499,9 +499,9 @@ Let's briefly discuss them before you implement the `fillSlots()` function.
 
 As you can tell from the code you just wrote, each time the `render()` method is called, the `fillSlots()` function is called.
 This functions traverses the entire virtual node tree in search of slot nodes, even if there aren't any.
-Most components don't have slots, so I bet you're thinking that this is a waste of resources.
+Most components don't have slots, so I bet you're thinking that this is a waste of computation cycles--and you're right.
 
-Here's the thing: you can't know if a component has slots or not until you traverse the virtual node tree--at least in principle, but I'll show you a way of getting around this in the end of the chapter.
+Here's the thing: you can't know if a component has slots or not until you traverse the virtual node tree--at least in principle.
 Some components don't have slots, some do, and some have slots, but only sometimes.
 If that sounds confusing to you, take a look at the following example:
 
@@ -522,9 +522,10 @@ const Section = defineComponent({
 <1> The slot is only rendered if the component isn't loading
 
 With conditional rendering, a component might decide to render a slot or not.
+So the same component might have slots in a render cycle, but not in the next one, and vice versa.
 
 You might be thinking that an easy way to know if the view of a component includes a slot is by looking at the `children` array argument in the `h()` function.
-For example, mounting the `Section` component with a slot:
+For example, mounting the `Section` component like so:
 
 [source,js]
 [subs="quotes"]
@@ -535,7 +536,7 @@ h(Section, { title: 'My section' }, [
 ])
 ----
 
-In this case you might say that the component has a slot, because the `children` array has two elements, and you'd be right.
+clearly means that the component has a slot, because the `children` array has two elements.
 But remember that slots can also have default content, which is used when no external content is provided.
 So, if the `Section` component was called like this:
 
@@ -545,6 +546,7 @@ h(Section, { title: 'My section' })
 ----
 
 It'd still have a slot which needs to be replaced before this virtual node tree can be mounted.
+So looking at the `children` array isn't enough to know if a component has slots or not.
 
 Another option would be to force the developer to explicitly declare when a component has slots.
 This could look something like:
@@ -628,7 +630,7 @@ export function traverseDFS(
 
   if (vdom.children) { <2>
     vdom.children.forEach((child, i) =>
-      traverseDFS(child, processNode, shouldSkipBranch, vdom, i) <3>
+      traverseDFS(child, processNode, vdom, i) <3>
     )
   }
 }
@@ -637,6 +639,48 @@ export function traverseDFS(
 <2> If the current node has children, they are traversed
 <3> The `traverseDFS()` function is called recursively for each child
 
+This function can be used to traverse any kind of tree; the only requirement is that non-leaf nodes have a `children` property that holds an array of children nodes.
+Now, there's a tricky case that you'll encounter when using this `traverseDFS()` function to fill the slots of a component.
+
+The case is the following: what happens when the function encounters a component node?
+That child component might also have slots of its own, and thus include children nodes to be inserted there.
+But a component's `render()` method should only replace the slots of the component itself, not the slots of its children components.
+You can see an example of a child component with slots in the following snippet:
+
+[source,js]
+----
+{
+  type: DOM_TYPES.ELEMENT,
+  tag: 'div',
+  props: {},
+  children: [
+    {
+      type: DOM_TYPES.COMPONENT,
+      tag: ChildComponent, <1>
+      props: {},
+      children: [
+        {
+          type: DOM_TYPES.ELEMENT, <2>
+          tag: 'p',
+          props: {},
+          children: [ ... ]
+        }
+      ]
+    }
+  ]
+}
+----
+<1> The child component
+<2> The child component seems to have a slot and this `<p>` element is its external content
+
+To ensure that the `fillSlots()` function only replaces the slots of the component being rendered, you'll need to skip the traversal of a branch of the virtual node tree when a component is encountered.
+This is illustrated in the animation below.
+
+.Skipping the traversal of a branch when a component is encountered
+image::img/ch15/ch15_06.gif[width=800px, align="center"]
+
+To keep the `traverseDFS()` function generic and not give it knowledge of the `type` property of the virtual nodes, you can pass a function to it that determines if a branch should be skipped or not.
+Modify your code to include a `shouldSkipBranch()` function as the third parameter of the `traverseDFS()` function:
 
 .Skipping entire branches in the traversal (_traverse-dom.js_)
 [source, diff]
@@ -654,11 +698,15 @@ export function traverseDFS(
 
       if (vdom.children) {
         vdom.children.forEach((child, i) =>
-          traverseDFS(child, processNode, shouldSkipBranch, vdom, i)
+--        traverseDFS(child, processNode, vdom, i)
+++        traverseDFS(child, processNode, shouldSkipBranch, vdom, i)
         )
       }
     }
 ----
+
+The final step is to implement the `fillSlots()` function, which replaces the slot nodes with the external content (or their default content).
+Thanks to the `traverseDFS()` function, this is a simple task.
 
 
 .Filling the slots (_slots.js_)
