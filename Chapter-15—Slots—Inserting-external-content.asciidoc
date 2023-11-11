@@ -445,7 +445,16 @@ The external content is passed to fill the slot--the placeholder where the compo
 
 Let's see how we can fill the component's slot with the external content.
 
+
 === Filling the slots
+
+Every time a component is rendered, its `render()` method is called.
+This is the right place to fill the slot--if the component has one.
+The slot virtual nodes can't get to the `mountDOM()` function, because they can't be mounted--they should've been replaced with the external component by the component.
+
+To fill the slots of the component, you'll implement a new function called `fillSlots()` in the next section.
+For now, let's assume that this function exists inside a file called _slots.js_.
+Open your _component.js_ file and add the following code:
 
 .Filling the component slot inside the `render()` method (_component.js_)
 [source, diff]
@@ -481,8 +490,13 @@ Let's see how we can fill the component's slot with the external content.
     }
 ----
 
+Every time the component's `render()` function is called, you can be sure there won't be any slot nodes in the virtual node tree, the component has already replaced them with the external content.
 
-== Traversing the componen's DOM
+This is very handy, but how does the `fillSlots()` function work?
+Let's look at that next.
+
+
+== Traversing the component's DOM
 
 
 .Traversing the DOM in a depth-first manner (_traverse-dom.js_)
@@ -545,4 +559,61 @@ function shouldSkipBranch(node) {
 --  export { DOM_TYPES, h, hFragment, hString } from './h.js'
 ++  export { DOM_TYPES, h, hFragment, hSlot, hString } from './h.js'
     export { nextTick } from './scheduler.js'
+----
+
+
+== A performance optimization
+
+.Saving whether the `hSlot()` function was called (_h.js_)
+[source,diff]
+----
+++  let hSlotCalled = false
+++
+++  export function didCreateSlot() {
+++    return hSlotCalled
+++  }
+++
+++  export function resetDidCreateSlot() {
+++    hSlotCalled = false
+++  }
+
+    export function hSlot(children = []) {
+++    hSlotCalled = true
+      return { type: DOM_TYPES.SLOT, children }
+    }
+----
+
+.Importing the `didCreateSlot()` and `resetDidCreateSlot()` functions (_component.js_)
+[source,diff]
+----
+    import equal from 'fast-deep-equal'
+    import { destroyDOM } from './destroy-dom'
+    import { Dispatcher } from './dispatcher'
+    import { DOM_TYPES, extractChildren } from './h'
+    import {
+      DOM_TYPES,
+++    didCreateSlot,
+      extractChildren,
+++    resetDidCreateSlot,
+    } from './h'
+    import { mountDOM } from './mount-dom'
+    import { patchDOM } from './patch-dom'
+    import { hasOwnProperty } from './utils/objects'
+    import { fillSlots } from './slots'
+----
+
+.Filling the slots only when the `hSlot()` function was called (_component.js_)
+[source,diff]
+----
+    render() {
+      const vdom = render.call(this)
+--    fillSlots(vdom, this.#children)
+
+++    if (didCreateSlot()) {
+++      fillSlots(vdom, this.#children)
+++      resetDidCreateSlot()
+++    }
+
+      return vdom
+    }
 ----
