@@ -499,9 +499,48 @@ Let's look at that next.
 
 == Traversing the component's DOM
 
+To fill the slot of a component's virtual node tree, you need to traverse it in search of slot nodes.
+When a slot node is encountered, it should be replaced with the external content or the default content.
+To accomplish this, you'll implement a generic function to traverse the nodes of the virtual DOM tree (called `traverseDFS()` -- you'll see why the name in a minute), and then you'll use it to fill the slots inside the `fillSlots()` function.
+
+[NOTE] 
+====
+Technically, a component virtual node tree should have either zero slot nodes or just one, marking the position where the external content should be inserted.
+But in practice, nothing stops the developer from creating a component with more than one slot.
+You want to fill all those slots with the same external content, or their default content if no external content is provided.
+
+It might not be a common use case, but why doing extra work--checking when it happens and throwing an error--to prevent it?
+====
+
+Let's start discussing the `traverseDFS()` function, which traverses the virtual DOM tree.
+
+It doesn't matter what order you traverse the virtual node tree because slots are leaf nodes--they don't have children--so when they are replaced by the external content, they don't get rid of nodes that still need to be traversed.
+You'll thus implement a depth-first traversal for its simplicity (and hence the function name's suffix, `DFS`, acronym for _depth-first search_).
+
+In a depth-first traversal, you explore a node's children before exploring its siblings.
+The figure below illustrates a depth-first traversal of a virtual node tree.
+
 .Traversing the DOM depth-first
 image::img/ch15/ch15_05.gif[width=800px, align="center"]
 
+
+The `traverseDFS()` function accepts the tree as it's first parameter, and a function to be called for each node it encounters as the second parameter--let's call it `processNode()`.
+This `processNode()` node function in turn accepts three parameters:
+
+* `node`: the node being processed.
+* `parent`: the parent node of the node being processed.
+* `index`: the index of the node being processed in the parent's `children` array.
+
+For the root node, the `parent` and `index` parameters are `null` -- it neither has a parent nor is part of an array of children.
+As the `traverseDOM()` function is recursive, the `parent` and `index` variables need to be part of the function's signature.
+So, as a quick recap, your `traverseDFS()` function will have four parameters:
+
+* `vdom`: the virtual node tree to traverse.
+* `processNode`: the function to be called for each node.
+* `parentNode`: the parent node of the node being processed or `null` if it's the root node.
+* `index`: the index of the node being processed in the parent's `children` array or `null` if it's the root node.
+
+Create a new file under the _src/_ folder called _traverse-dom.js_ and add the following code:
 
 .Traversing the DOM in a depth-first manner (_traverse-dom.js_)
 [source, js]
@@ -509,20 +548,43 @@ image::img/ch15/ch15_05.gif[width=800px, align="center"]
 export function traverseDFS(
   vdom,
   processNode,
-  shouldSkipBranch = () => false,
   parentNode = null,
   index = null
 ) {
-  if (shouldSkipBranch(vdom)) return
+  processNode(vdom, parentNode, index) <1>
 
-  processNode(vdom, parentNode, index)
-
-  if (vdom.children) {
+  if (vdom.children) { <2>
     vdom.children.forEach((child, i) =>
-      traverseDFS(child, processNode, shouldSkipBranch, vdom, i)
+      traverseDFS(child, processNode, shouldSkipBranch, vdom, i) <3>
     )
   }
 }
+----
+<1> The `processNode()` function is called for the current node
+<2> If the current node has children, they are traversed
+<3> The `traverseDFS()` function is called recursively for each child
+
+
+.Skipping entire branches in the traversal (_traverse-dom.js_)
+[source, diff]
+----
+    export function traverseDFS(
+      vdom,
+      processNode,
+++    shouldSkipBranch = () => false,
+      parentNode = null,
+      index = null
+    ) {
+++    if (shouldSkipBranch(vdom)) return
+++
+      processNode(vdom, parentNode, index)
+
+      if (vdom.children) {
+        vdom.children.forEach((child, i) =>
+          traverseDFS(child, processNode, shouldSkipBranch, vdom, i)
+        )
+      }
+    }
 ----
 
 
@@ -554,16 +616,7 @@ function shouldSkipBranch(node) {
 }
 ----
 
-.Adding the `hSlot` to the public API
-[source,diff]
-----
-    export { createApp } from './app.js'
-    export { defineComponent } from './component.js'
-    export { DOM_TYPES, h, hFragment, hString } from './h.js'
---  export { DOM_TYPES, h, hFragment, hString } from './h.js'
-++  export { DOM_TYPES, h, hFragment, hSlot, hString } from './h.js'
-    export { nextTick } from './scheduler.js'
-----
+
 
 
 == A performance optimization
@@ -621,3 +674,18 @@ function shouldSkipBranch(node) {
       return vdom
     }
 ----
+
+
+== Publishing the framework's new version
+
+.Adding the `hSlot` to the public API
+[source,diff]
+----
+    export { createApp } from './app.js'
+    export { defineComponent } from './component.js'
+    export { DOM_TYPES, h, hFragment, hString } from './h.js'
+--  export { DOM_TYPES, h, hFragment, hString } from './h.js'
+++  export { DOM_TYPES, h, hFragment, hSlot, hString } from './h.js'
+    export { nextTick } from './scheduler.js'
+----
+
