@@ -203,7 +203,7 @@ And you can also provide default content for the slot, which is used when no ext
 Let's now see how to render the external content inside the slot.
 
 
-== Filling the slots
+== Setting the external content in the component
 
 Let's review how a component is mounted in the DOM.
 First, the component is passed to the `h()` function, which creates a virtual node tree.
@@ -294,7 +294,7 @@ You're instantiating the component with the props and events passed to the `h()`
 Let's fix that.
 
 
-=== Saving the external content in the component
+=== On mounting
 
 To hold the external content passed to it, the component needs a new private property: `#children`.
 You could pass the external content to the component's constructor, but bear in mind that the external content can vary from render to render.
@@ -350,6 +350,9 @@ Open the _component.js_ file and add the `#children` property to the `Component`
   }
 ----
 
+And now, let's go back to the `createComponentNode()` function.
+You now have a way of setting the external content, so let's do exactly that.
+Inside the _mount-dom.js_ file, edit the `createComponentNode()` function to call the `setExternalContent()` method of the component:
 
 .Setting the external content on mounting (_mount-dom.js_)
 [source, diff]
@@ -367,6 +370,82 @@ Open the _component.js_ file and add the `#children` property to the `Component`
     }
 ----
 
+And what happens when the component is patched?
+Let's see.
+
+
+=== On patching
+
+When the component is patched, the `patchDOM()` function is called.
+This function determines that the node is a component, and calls the `patchComponent()` function, as you can see in the following excerpt from the _patch-dom.js_ file:
+
+[source,js]
+[subs="verbatim,quotes,macros"]
+----
+export function patchDOM(oldVdom, newVdom, parentEl, hostComponent = null) {
+  _// --snip-- //_
+
+  switch (newVdom.type) {
+    _// --snip-- //_
+
+    case DOM_TYPES.COMPONENT: {
+      **patchComponent(oldVdom, newVdom)** <1>
+      break
+    }
+  }
+  _// --snip-- //_
+}
+----
+<1> The `patchComponent()` function is called
+
+The `patchComponent()` function is responsible for updating the component's external props by calling the `updateProps()` method of the component.
+If you recall, calling this method triggers a re-render of the component, which is how a component is patched in the DOM.
+
+[source,js]
+----
+function patchComponent(oldVdom, newVdom) {
+  const { component } = oldVdom
+  const { props } = extractPropsAndEvents(newVdom)
+
+  component.updateProps(props) <1>
+
+  newVdom.component = component
+  newVdom.el = component.firstElement
+}
+----
+<1> The `updateProps()` method updates the props and re-renders the component
+
+But once again, you want to update the external content of the component, not only the props.
+
+An important thing to note is that, you want to first set the external content and then update the props--it's important to follow this order.
+Can you guess why?
+Exactly! Because updating the props triggers the re-rendering of the component, and you want the component to be re-rendered with the new external content.
+
+Open the _patch-dom.js_ file and edit the `patchComponent()` function to set the external content before updating the props:
+
+.Updating the component's external content when patching the DOM (_patch-dom.js_)
+[source, diff]
+----
+    function patchComponent(oldVdom, newVdom) {
+      const { component } = oldVdom
+++    const { children } = newVdom
+      const { props } = extractPropsAndEvents(newVdom)
+
+++    component.setExternalContent(children)
+      component.updateProps(props)
+
+      newVdom.component = component
+      newVdom.el = component.firstElement
+    }
+----
+
+So now you have a way of setting the external content of a component, both when it's mounted and when it's patched.
+But the component isn't doing anything with the external content it receives.
+The external content is passed to fill the slot--the placeholder where the component indicates it wants the external content to be inserted.
+
+Let's see how we can fill the component's slot with the external content.
+
+=== Filling the slots
 
 .Filling the component slot inside the `render()` method (_component.js_)
 [source, diff]
@@ -399,26 +478,6 @@ Open the _component.js_ file and add the `#children` property to the `Component`
       }
   
       // --snip-- //
-    }
-----
-
-
-
-
-
-.Updating the component's external content when patching the DOM (_patch-dom.js_)
-[source, diff]
-----
-    function patchComponent(oldVdom, newVdom) {
-      const { component } = oldVdom
-++    const { children } = newVdom
-      const { props } = extractPropsAndEvents(newVdom)
-
-++    component.setExternalContent(children)
-      component.updateProps(props)
-
-      newVdom.component = component
-      newVdom.el = component.firstElement
     }
 ----
 
