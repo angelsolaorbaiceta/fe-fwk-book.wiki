@@ -493,10 +493,14 @@ Open your _component.js_ file and add the following code:
 Every time the component's `render()` function is called, you can be sure there won't be any slot nodes in the virtual node tree, the component has already replaced them with the external content.
 
 This is very handy, but how does the `fillSlots()` function work?
+It has to traverse the virtual node tree in look for a slot node, and replace it with either the external content or the default content.
 Let's look at that next.
 
 
 == Traversing the component's DOM
+
+.Traversing the DOM depth-first
+image::img/ch15/ch15_05.gif[width=800px, align="center"]
 
 
 .Traversing the DOM in a depth-first manner (_traverse-dom.js_)
