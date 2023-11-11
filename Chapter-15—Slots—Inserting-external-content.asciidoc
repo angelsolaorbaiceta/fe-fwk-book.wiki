@@ -706,8 +706,9 @@ Modify your code to include a `shouldSkipBranch()` function as the third paramet
 ----
 
 The final step is to implement the `fillSlots()` function, which replaces the slot nodes with the external content (or their default content).
-Thanks to the `traverseDFS()` function, this is a simple task.
+You want to traverse the virtual DOM tree and if the encountered node is a slot, replace it with the external or default content.
 
+Create a new file under the _src/_ folder called _slots.js_ and add the following code:
 
 .Filling the slots (_slots.js_)
 [source, js]
@@ -715,29 +716,43 @@ Thanks to the `traverseDFS()` function, this is a simple task.
 import { DOM_TYPES, hFragment } from './h'
 import { traverseDFS } from './traverse-dom'
 
-export function fillSlots(vdom, slotViews = []) {
+export function fillSlots(vdom, externalContent = []) {
   function processNode(node, parent, index) {
-    insertViewInSlot(node, parent, index, slotViews)
+    insertViewInSlot(node, parent, index, externalContent) <1>
   }
 
-  traverseDFS(vdom, processNode, shouldSkipBranch)
+  traverseDFS(vdom, processNode, shouldSkipBranch) <2>
 }
 
-function insertViewInSlot(node, parent, index, slotViews) {
-  if (node.type !== DOM_TYPES.SLOT) return
+function insertViewInSlot(node, parent, index, externalContent) {
+  if (node.type !== DOM_TYPES.SLOT) return <3>
 
   const defaultContent = node.children
-  const views = slotViews.length > 0 ? slotViews : defaultContent
+  const views = externalContent.length > 0 ? externalContent : defaultContent <4>
 
-  parent.children.splice(index, 1, hFragment(views))
+  const hasContent = views.length > 0
+  if (hasContent) {
+    parent.children.splice(index, 1, hFragment(views)) <5>
+  } else {
+    parent.children.splice(index, 1) <6>
+  }
 }
 
 function shouldSkipBranch(node) {
-  return node.type === DOM_TYPES.COMPONENT
+  return node.type === DOM_TYPES.COMPONENT <7>
 }
 ----
+<1> The `processNode()` function simply calls another function: `insertViewInSlot()`
+<2> Call the function passing it the node, the `processNode()` function, and the `shouldSkipBranch()` function
+<3> If the node isn't a slot, just move on
+<4> If there's external content, use it; otherwise, use the default content
+<5> Replace the slot with the external content
+<6> Remove the slot if there's no external content
+<7> Skip the traversal of a branch if a component is encountered
 
-
+This is it!
+You now have a function that traverses the virtual node tree and replaces the slot nodes with the external content.
+You could already publish the new version of your framework and give slots a try, but let's first look into a possible performance optimization so that components that don't use slots don't need to call the `fillSlots()` function.
 
 
 == A performance optimization
