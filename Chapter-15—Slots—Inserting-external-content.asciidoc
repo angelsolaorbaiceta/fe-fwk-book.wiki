@@ -257,7 +257,7 @@ export function mountDOM(vdom, parentEl, index, hostComponent = null) {
     _// --snip-- //_
 
     case DOM_TYPES.COMPONENT: {
-      **createComponentNode(vdom, parentEl, index, hostComponent)** <1>
+      **createComponentNode(vdom, parentEl, index, hostComponent)**
       enqueueJob(() => vdom.component.onMounted())
       break
     }
@@ -266,26 +266,23 @@ export function mountDOM(vdom, parentEl, index, hostComponent = null) {
   }
 }
 ----
-<1> The node is passed to the `createComponentNode()` function
 
 Then, the `createComponentNode()` function instantiates the component, passing it the props (in our example the `title` set to `'Doge'``) and the events (which are empty in our example).
 The actual work of being mounted on the DOM is delegated to the component's `mount()` method:
+
 
 [source,js]
 ----
 function createComponentNode(vdom, parentEl, index, hostComponent) {
   const Component = vdom.tag
-  const { props, events } = extractPropsAndEvents(vdom) <1>
-  const component = new Component(props, events, hostComponent) <2>
+  const { props, events } = extractPropsAndEvents(vdom)
+  const component = new Component(props, events, hostComponent)
 
-  component.mount(parentEl, index) <3>
+  component.mount(parentEl, index)
   vdom.component = component
   vdom.el = component.firstElement
 }
 ----
-<1> The props and events are extracted from the virtual node
-<2> The component is instantiated with the props, events, and host component
-<3> The component's `mount()` method is called
 
 
 But as you can see in the previous listing, you're not passing the component the external content.
@@ -389,14 +386,13 @@ export function patchDOM(oldVdom, newVdom, parentEl, hostComponent = null) {
     _// --snip-- //_
 
     case DOM_TYPES.COMPONENT: {
-      **patchComponent(oldVdom, newVdom)** <1>
+      **patchComponent(oldVdom, newVdom)**
       break
     }
   }
   _// --snip-- //_
 }
 ----
-<1> The `patchComponent()` function is called
 
 The `patchComponent()` function is responsible for updating the component's external props by calling the `updateProps()` method of the component.
 If you recall, calling this method triggers a re-render of the component, which is how a component is patched in the DOM.
@@ -407,13 +403,12 @@ function patchComponent(oldVdom, newVdom) {
   const { component } = oldVdom
   const { props } = extractPropsAndEvents(newVdom)
 
-  component.updateProps(props) <1>
+  component.updateProps(props)
 
   newVdom.component = component
   newVdom.el = component.firstElement
 }
 ----
-<1> The `updateProps()` method updates the props and re-renders the component
 
 But once again, you want to update the external content of the component, not only the props.
 
@@ -514,12 +509,11 @@ const Section = defineComponent({
 
     return h('section', {}, [
       h('h2', {}, [title]),
-      **isLoading ? h('p', {}, ['Loading...']) : hSlot(),** <1>
+      **isLoading ? h('p', {}, ['Loading...']) : hSlot(),**
     ])
   }
 })
 ----
-<1> The slot is only rendered if the component isn't loading
 
 With conditional rendering, a component might decide to render a slot or not.
 So the same component might have slots in a render cycle, but not in the next one, and vice versa.
@@ -626,18 +620,15 @@ export function traverseDFS(
   parentNode = null,
   index = null
 ) {
-  processNode(vdom, parentNode, index) <1>
+  processNode(vdom, parentNode, index)
 
-  if (vdom.children) { <2>
+  if (vdom.children) {
     vdom.children.forEach((child, i) =>
-      traverseDFS(child, processNode, vdom, i) <3>
+      traverseDFS(child, processNode, vdom, i)
     )
   }
 }
 ----
-<1> The `processNode()` function is called for the current node
-<2> If the current node has children, they are traversed
-<3> The `traverseDFS()` function is called recursively for each child
 
 This function can be used to traverse any kind of tree; the only requirement is that non-leaf nodes have a `children` property that holds an array of children nodes.
 Now, there's a tricky case that you'll encounter when using this `traverseDFS()` function to fill the slots of a component.
@@ -656,11 +647,11 @@ You can see an example of a child component with slots in the following snippet:
   children: [
     {
       type: DOM_TYPES.COMPONENT,
-      tag: ChildComponent, <1>
+      tag: ChildComponent,
       props: {},
       children: [
         {
-          type: DOM_TYPES.ELEMENT, <2>
+          type: DOM_TYPES.ELEMENT,
           tag: 'p',
           props: {},
           children: [ ... ]
@@ -670,8 +661,6 @@ You can see an example of a child component with slots in the following snippet:
   ]
 }
 ----
-<1> The child component
-<2> The child component seems to have a slot and this `<p>` element is its external content
 
 To ensure that the `fillSlots()` function only replaces the slots of the component being rendered, you'll need to skip the traversal of a branch of the virtual node tree when a component is encountered.
 This is illustrated in the animation below.
@@ -718,37 +707,30 @@ import { traverseDFS } from './traverse-dom'
 
 export function fillSlots(vdom, externalContent = []) {
   function processNode(node, parent, index) {
-    insertViewInSlot(node, parent, index, externalContent) <1>
+    insertViewInSlot(node, parent, index, externalContent)
   }
 
-  traverseDFS(vdom, processNode, shouldSkipBranch) <2>
+  traverseDFS(vdom, processNode, shouldSkipBranch)
 }
 
 function insertViewInSlot(node, parent, index, externalContent) {
-  if (node.type !== DOM_TYPES.SLOT) return <3>
+  if (node.type !== DOM_TYPES.SLOT) return
 
   const defaultContent = node.children
-  const views = externalContent.length > 0 ? externalContent : defaultContent <4>
+  const views = externalContent.length > 0 ? externalContent : defaultContent
 
   const hasContent = views.length > 0
   if (hasContent) {
-    parent.children.splice(index, 1, hFragment(views)) <5>
+    parent.children.splice(index, 1, hFragment(views))
   } else {
-    parent.children.splice(index, 1) <6>
+    parent.children.splice(index, 1)
   }
 }
 
 function shouldSkipBranch(node) {
-  return node.type === DOM_TYPES.COMPONENT <7>
+  return node.type === DOM_TYPES.COMPONENT
 }
 ----
-<1> The `processNode()` function simply calls another function: `insertViewInSlot()`
-<2> Call the function passing it the node, the `processNode()` function, and the `shouldSkipBranch()` function
-<3> If the node isn't a slot, just move on
-<4> If there's external content, use it; otherwise, use the default content
-<5> Replace the slot with the external content
-<6> Remove the slot if there's no external content
-<7> Skip the traversal of a branch if a component is encountered
 
 This is it!
 You now have a function that traverses the virtual node tree and replaces the slot nodes with the external content.
