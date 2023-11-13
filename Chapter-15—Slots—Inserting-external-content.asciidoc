@@ -735,9 +735,48 @@ function shouldSkipBranch(node) {
 This is it!
 You now have a function that traverses the virtual node tree and replaces the slot nodes with the external content.
 You could already publish the new version of your framework and give slots a try, but let's first look into a possible performance optimization so that components that don't use slots don't need to call the `fillSlots()` function.
+Feel free to skip the next section if you're not interested in this optimization.
 
 
-== A performance optimization
+== A performance optimization (optional)
+
+As we already explained earlier, modifying the `render()` method of a component to call the `fillSlots()` function has a performance implication.
+Now, every component--no matter if it has slots or not--will traverse its virtual node tree in search of slot nodes, for every render cycle...
+That's a lot of unnecessary work!
+
+I'd like you to stop for a moment and ponder about how you could avoid this.
+Try to come up with a solution that doesn't involve changing the API of the framework or involving the developer in any way.
+(Maybe you come up with a solution that's better than the one I'm about to show you, in which case I'd love to hear about it.)
+
+I'll show you a technique that's very simple to implement and understand, but definitely not perfect in terms of robustness.
+It consists in tracking when the `hSlot()` function is called, so that you can call the `fillSlots()` function only when it's needed.
+
+How do you track when the `hSlot()` function is called?
+You can do so with a global boolean flag that you keep private to the _h.js_ file (you don't export it):
+
+[source,js]
+[subs="quotes"]
+----
+**let hSlotCalled = false**
+
+export function hSlot(children = []) {
+  **hSlotCalled = true**
+  return { type: DOM_TYPES.SLOT, children }
+}
+----
+
+The caveat is that this variable needs to be reset to `false` every time the `hSlot()` function is called, to make sure it's reset the next component starts its rendering cycle.
+As long as the `hSlot()` function is only called inside a component's `render()` method, you can make sure the flag is reset, as you'll see in a minute.
+But if, for whatever crazy reason, the `hSlot()` function is called outside of a component's `render()` method, the developer is responsible for resetting the flag--but we don't want to get the developer involved, remember?
+But the worst case scenario is that the flag isn't reset, it stays as `true`, and the `fillSlots()` function is called once without being needed, after which the flag is reset (you'll see how now).
+It seems a reasonable trade-off to make.
+
+The last detail you want to take into account is that you'll need two functions to interact with this flag:
+
+* `didCreateSlot()`: returns `true` if the `hSlot()` function was called, `false` otherwise.
+* `resetDidCreateSlot()`: resets the flag to `false`.
+
+Without further ado, open the _h.js_ file and add the following code:
 
 .Saving whether the `hSlot()` function was called (_h.js_)
 [source,diff]
@@ -758,6 +797,8 @@ You could already publish the new version of your framework and give slots a try
     }
 ----
 
+Now open the _component.js_ file and and start by importing the two new functions:
+
 .Importing the `didCreateSlot()` and `resetDidCreateSlot()` functions (_component.js_)
 [source,diff]
 ----
@@ -777,6 +818,9 @@ You could already publish the new version of your framework and give slots a try
     import { fillSlots } from './slots'
 ----
 
+Then, inside the `render()` method, you can call the `fillSlots()` function only when the `hSlot()` function was called.
+If you detect such a case, make sure to reset the flag so that the next component starts with a clean slate:
+
 .Filling the slots only when the `hSlot()` function was called (_component.js_)
 [source,diff]
 ----
@@ -793,10 +837,18 @@ You could already publish the new version of your framework and give slots a try
     }
 ----
 
+With this trick, if the `render.call(this)` call doesn't call the `hSlot()` function, the `hSlotCalled` flag will remain false, and hence the `fillSlots()` function won't be called.
+JavaScript is a single-threaded language, and the rendering of a component (the `render.call(this)` part) is a synchronous operation, so you can be sure there won't be interactions between the rendering process of different components--no race conditions.
+
+It's time to publish the new version of your framework and give slots a try!
+
 
 == Publishing the framework's new version
 
-.Adding the `hSlot` to the public API
+The first thing you want to do is include the new `hSlot()` function in the public API of the framework.
+This is as simple as adding it as an export in the _index.js_ file:
+
+.Adding the `hSlot` to the public API (_index.js_)
 [source,diff]
 ----
     export { createApp } from './app.js'
@@ -806,4 +858,30 @@ You could already publish the new version of your framework and give slots a try
 ++  export { DOM_TYPES, h, hFragment, hSlot, hString } from './h.js'
     export { nextTick } from './scheduler.js'
 ----
+
+Then, modify the _packages/runtime_'s _package.json_ file to update the version of the framework:
+
+[source,diff]
+----
+--  "version": "4.0",
+++  "version": "5.0",
+----
+
+Then, move your terminal to the root of the project and run the following command to update the _package-lock.json_ file:
+
+[source,shell]
+----
+$ npm i
+----
+
+And finally, move to the _packages/runtime_ folder and publish the new version of the framework:
+
+[source,shell]
+----
+$ cd packages/runtime
+$ npm publish
+----
+
+Go ahead and give a try to slots using the new version of the framework.
+You can find an https://github.com/angelsolaorbaiceta/fe-fwk-book/tree/main/examples/ch15/gutemberg[example of an application] that https://github.com/angelsolaorbaiceta/fe-fwk-book/blob/main/examples/ch15/gutemberg/components/books-table.js#L74-L86[uses slots] in the https://github.com/angelsolaorbaiceta/fe-fwk-book/tree/main/examples/ch15[_examples/ch15_ folder] of this repository.
 
