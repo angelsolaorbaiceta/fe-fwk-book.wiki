@@ -332,7 +332,9 @@ Here's the code for the `MessageComponent()`:
 
 ```js
 function MessageComponent({ level, message }) {
-  return h('div', { class: `message message--${level}` }, [message])
+  return h('div', { class: `message message--${level}` }, [
+     h('p', {}, [message]),
+  ])
 }
 ```
 
