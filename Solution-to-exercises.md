@@ -559,7 +559,7 @@ Lastly, add an after-command handler:
 const dispatcher = new Dispatcher()
 
 dispatcher.subscribe('greet', (name) => {
-  console.log(\`Hello, ${name}!`)
+  console.log(`Hello, ${name}!`)
 })
 dispatcher.afterEveryCommand(() => {
   console.log('Done greeting!')
