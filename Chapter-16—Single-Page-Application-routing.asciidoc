@@ -1,1 +1,20 @@
 NOTE: You can check the code written for this chapter in the https://github.com/angelsolaorbaiceta/fe-fwk-book/pull/194[#194 pull request].
+
+In the world of web development, the concept of routing plays a pivotal role in determining how users navigate through web applications. 
+Traditionally, when users visit a website, each click on a link or interaction triggers a request to the server, resulting in the loading of a new HTML page.
+However, with the advent of single-page applications (SPAs), this paradigm has shifted dramatically.
+
+SPAs offer a dynamic and interactive user experience by loading a single HTML page initially and then updating its content dynamically as users interact with the application. 
+_Routing_ in SPAs refers to the mechanism by which the application manages the display of different views or "pages" based on the URL or user interactions, all without requiring full page reloads.
+
+At its core, routing in SPAs involves mapping specific URLs or route patterns to corresponding views or components within the application. 
+When a user navigates to a particular URL or triggers a route change, the routing system determines which view to render based on the requested URL. 
+This process typically involves parsing the URL, matching it against defined route patterns, and rendering the appropriate content on the screen.
+
+One of the key advantages of SPAs and their routing mechanisms is the ability to provide a seamless and responsive user experience akin to that of desktop applications. 
+By handling navigation on the client-side rather than relying on server requests for each interaction, SPAs can deliver faster load times, smoother transitions between views, and a more engaging overall experience for users.
+
+But how do SPAs manage to handle routing on the client-side without requiring server requests for each route change?
+The key lies in leveraging the hash fragment (#) of the URL in conjunction with essential Browser APIs.
+This chapter will delve into the mechanics of hash routing, shedding light on its inner workings and importance.
+Subsequently, chapter 17 will guide you through the process of implementing your own router, followed by instructions on integrating it with the application instance of the framework in chapter 18.
