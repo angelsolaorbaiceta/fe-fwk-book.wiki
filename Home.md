@@ -1,5 +1,7 @@
-This is the wiki for the book "Build a web frontend framework (from scratch)." 
+This is the wiki for the book "_Build a web frontend framework (from scratch)_." 
 In this book, you build a frontend framework yourself to learn how frontend frameworks work.
+
+# Contents
 
 The learning is divided in 5 parts:
 
@@ -29,7 +31,12 @@ You can read the first three parts in the book—[can buy your copy here](http:/
 Parts IV and V will be published in this repository.
 (This is still work in progress.)
 
+# Solutions to exercises
+
 The answers to the exercises can be found in this wiki, in the "[Solution to exercises](https://github.com/angelsolaorbaiceta/fe-fwk-book/wiki/Solution-to-exercises)".
+
+# Erratas
+
 
 
 
