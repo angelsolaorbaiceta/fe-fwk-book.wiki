@@ -33,9 +33,11 @@ Parts IV and V will be published in this repository.
 
 # Solutions to exercises
 
-The answers to the exercises can be found in this wiki, in the "[Solution to exercises](https://github.com/angelsolaorbaiceta/fe-fwk-book/wiki/Solution-to-exercises)".
+The answers to the exercises can be found in the [solutions to exercises section](https://github.com/angelsolaorbaiceta/fe-fwk-book/wiki/Solution-to-exercises).
 
-# Erratas
+# Errata
+
+The mistakes in the code or the text are explained in detail in the [errata section](https://github.com/angelsolaorbaiceta/fe-fwk-book/wiki/errata).
 
 
 
