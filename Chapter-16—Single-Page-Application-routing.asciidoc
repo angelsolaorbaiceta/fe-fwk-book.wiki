@@ -1,6 +1,6 @@
 NOTE: You can check the code written for this chapter in the https://github.com/angelsolaorbaiceta/fe-fwk-book/pull/194[#194 pull request].
 
-In the world of web development, the concept of routing plays a pivotal role in determining how users navigate through web applications. 
+The concept of _routing_ plays a pivotal role in determining how users navigate through web applications. 
 Traditionally, when users visit a website, each click on a link or interaction triggers a request to the server, resulting in the loading of a new HTML page.
 However, with the advent of single-page applications (SPAs), this paradigm has shifted dramatically.
 
