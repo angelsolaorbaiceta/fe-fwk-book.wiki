@@ -25,7 +25,7 @@ The learning is divided in 5 parts:
 * _Part IV_—Extra features (🖥 online; coming soon)
   * [_Chapter 15_—Slots—Inserting external content](https://github.com/angelsolaorbaiceta/fe-fwk-book/wiki/Chapter-15%E2%80%94Slots%E2%80%94Inserting-external-content)
   * [Chapter 16—Single Page Application routing](https://github.com/angelsolaorbaiceta/fe-fwk-book/wiki/Chapter-16%E2%80%94Single-Page-Application-routing)
-  * Chapter 17—Implementing a hash router
+  * [Chapter 17—Implementing a hash router](https://github.com/angelsolaorbaiceta/fe-fwk-book/wiki/Chapter-17%E2%80%94Implementing-a-hash-router)
   * Chapter 18—Routing the application
 * _Part V_—Advanced topics (🖥 online; coming soon)
 
