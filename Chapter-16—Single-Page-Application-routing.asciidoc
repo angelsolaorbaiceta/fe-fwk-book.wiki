@@ -6,11 +6,6 @@ However, with the advent of single-page applications (SPAs), this paradigm has s
 
 SPAs offer a dynamic and interactive user experience by loading a single HTML page initially and then updating its content dynamically as users interact with the application. 
 _Routing_ in SPAs refers to the mechanism by which the application manages the display of different views or "pages" based on the URL or user interactions, all without requiring full page reloads.
-
-At its core, routing in SPAs involves mapping specific URLs or route patterns to corresponding views or components within the application. 
-When a user navigates to a particular URL or triggers a route change, the routing system determines which view to render based on the requested URL. 
-This process typically involves parsing the URL, matching it against defined route patterns, and rendering the appropriate content on the screen.
-
 One of the key advantages of SPAs and their routing mechanisms is the ability to provide a seamless and responsive user experience akin to that of desktop applications. 
 By handling navigation on the client-side rather than relying on server requests for each interaction, SPAs can deliver faster load times, smoother transitions between views, and a more engaging overall experience for users.
 
@@ -18,3 +13,52 @@ But how do SPAs manage to handle routing on the client-side without requiring se
 The key lies in leveraging the hash fragment (#) of the URL in conjunction with essential Browser APIs.
 This chapter will delve into the mechanics of hash routing, shedding light on its inner workings and importance.
 Subsequently, chapter 17 will guide you through the process of implementing your own router, followed by instructions on integrating it with the application instance of the framework in chapter 18.
+
+
+== The URL hash fragment
+
+In a traditional web application, each page typically corresponds to a distinct URL, and navigating between pages triggers a request to the server, resulting in the loading of a new page.
+However, in the context of SPAs, only a single HTML page is initially loaded and subsequent interactions dynamically update content.
+To make this work, there are two questions that we need to address:
+
+. How can we make sure the server always returns the same page (the index.html) for any URL?
+. How can the framework be aware of the URL changes and update the view accordingly?
+
+Let's start by addressing the first question.
+
+=== All routes; one page
+
+There's a part of the URL in a browser that's used to direct the browser to a specific location within the page, such as a bookmark or a certain section of content. 
+For example, in the URL _https://example.com/page#section2_, _\#section2_ is the hash fragment that points to a specific section of the page on the _example.com_ website.
+The hash fragment of a URL, also known as the fragment identifier, appears after the '#' symbol in a URL:
+
+[source]
+----
+https: // example.com : 8080 /something/ ?query=abc123 #/fooBarBaz
+
+⎣____⎦    ⎣__________⎦  ⎣__⎦ ⎣________⎦ ⎣____________⎦ ⎣________⎦
+protocol     domain     port    path      parameters      hash
+----
+
+The key characteristic of the hash fragment is that it is not sent to the server as part of the HTTP request.
+Instead, it is handled entirely client-side by the web browser.
+
+When a URL with a hash fragment is accessed, the browser makes an HTTP request to the server using the URL without the hash fragment. 
+For example, if you access https://example.com/page#section2, the browser sends a request to the server for https://example.com/page without the _\#section2_ part.
+Once the page is loaded, the browser then uses the hash fragment to scroll to the designated section of the page if it exists. This process is entirely managed by the browser, and the server is unaware of the hash fragment.
+
+Thus, if you want to route your application, you want to add the routes in the hash fragment of the URL:
+
+- _https://example.com/#/home_
+- _https://example.com/#/about_
+- _https://example.com/#/user/123_
+
+The server always sees the same URL, _https://example.com/_, and returns the same _index.html_ file, regardless of the hash fragment.
+Then your application can use the hash fragment to determine which view to display.
+Let's see how to do that next.
+
+
+=== The `popstate` event
+
+How can your framework be aware of the URL changes and update the view accordingly?
+The answer lies in the https://developer.mozilla.org/en-US/docs/Web/API/Window/popstate_event[`popstate` event].
