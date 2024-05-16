@@ -63,7 +63,7 @@ Let's see how to do that next.
 How can your framework be aware of the URL changes and update the view accordingly?
 The answer lies in the https://developer.mozilla.org/en-US/docs/Web/API/Window/popstate_event[`popstate` event].
 
-The "popstate" event is part of the https://developer.mozilla.org/en-US/docs/Web/API/History_API[HTML5 History API], which allows web applications to manage the browser's history stack.
+The "popstate" event is part of the https://developer.mozilla.org/en-US/docs/Web/API/History_API[History API], which allows web applications to manage the browser's history stack.
 This event is triggered when the active history entry changes, which generally occurs when the user navigates the session history by clicking the back or forward buttons, or when `history.back()`, `history.forward()`, or `history.go()` methods are called programmatically.
 However, the event is not triggered by:
 
@@ -122,3 +122,24 @@ Let's have a closer look at how the `pushState()` method works and what the stat
 
 
 == Using the History API
+
+The https://developer.mozilla.org/en-US/docs/Web/API/History_API[History API] is a set of methods and properties provided by modern web browsers that allow web applications to interact with the browser's session history. 
+This API enables developers to manipulate the history stack, manage URL changes, and handle navigation events without causing full page reloads. 
+It is particularly useful for single-page applications (SPAs), enhancing the user experience by providing seamless navigation and state management.
+The router we'll implement in the next chapter will rely on the History API.
+
+You can access the History API through the `window.history` object, which provides methods for interacting with the browser's history stack, as you can see in the screenshot below.
+
+.Inspecting the History API methods and properties
+image::img/ch16/ch16_history-console.png[width=800px, align="center"]
+
+We'll focus on the following three methods:
+
+* `history.pushState(state, unused, url)` -- Adds a new entry to the history stack.
+** `state`: A JavaScript object associated with the new history entry.
+** `unused`: This parameter exists for historical reasons, and cannot be omitted; https://developer.mozilla.org/en-US/docs/Web/API/History/pushState#unused[the MDN docs recommend] to pass an empty string.
+** `url`: A string representing the new URL (must be same-origin).
+
+* `history.back()` -- Navigates to the previous entry in the history stack.
+
+* `history.forward()` -- Navigates to the next entry in the history stack.
