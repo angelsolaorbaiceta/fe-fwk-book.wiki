@@ -44,7 +44,7 @@ The key characteristic of the hash fragment is that it is not sent to the server
 Instead, it is handled entirely client-side by the web browser.
 
 When a URL with a hash fragment is accessed, the browser makes an HTTP request to the server using the URL without the hash fragment. 
-For example, if you access https://example.com/page#section2, the browser sends a request to the server for https://example.com/page without the _\#section2_ part.
+For example, if you access https://example.com/page#section2, the browser sends a request to the server for https://example.com/page without the _#section2_ part.
 Once the page is loaded, the browser then uses the hash fragment to scroll to the designated section of the page if it exists. This process is entirely managed by the browser, and the server is unaware of the hash fragment.
 
 Thus, if you want to route your application, you want to add the routes in the hash fragment of the URL:
@@ -62,3 +62,63 @@ Let's see how to do that next.
 
 How can your framework be aware of the URL changes and update the view accordingly?
 The answer lies in the https://developer.mozilla.org/en-US/docs/Web/API/Window/popstate_event[`popstate` event].
+
+The "popstate" event is part of the https://developer.mozilla.org/en-US/docs/Web/API/History_API[HTML5 History API], which allows web applications to manage the browser's history stack.
+This event is triggered when the active history entry changes, which generally occurs when the user navigates the session history by clicking the back or forward buttons, or when `history.back()`, `history.forward()`, or `history.go()` methods are called programmatically.
+However, the event is not triggered by:
+
+* Direct URL changes (e.g. typing a new URL in the address bar or using `window.location` to navigate).
+* Navigating to a different domain or reloading the page.
+
+Let's look at an example
+
+==== Example
+
+The following code demonstrates how to listen for the `popstate` event and log the URL of the current history entry. You can write it in the browser console--make sure there is a URL in the address bar before running the code.
+
+[source,js]
+----
+window.addEventListener('popstate', (event) => {
+  console.log(`The URL has changed to: ${window.location.href}`)
+  console.log('Current state:', event.state)
+})
+----
+
+Now, you can push a new state to the history stack using the `pushState()` method, which adds a new entry to the history stack and changes the URL of the current page without triggering a full page reload (more on this in the next section):
+
+[source,js]
+----
+history.pushState({ page: 1 }, '', '?page=1')
+----
+
+If you wrote the previous code in the browser console, you won't see the `popstate` event triggered because the `pushState()` method doesn't trigger the event.
+What you'll see is that the URL in the address bar changes to include the `?page=1` query parameter.
+To trigger the `popstate` event, you need to navigate back and forth in the history stack using the browser's back and forward buttons or the `history.back()`, `history.forward()`, or `history.go()` methods.
+Try pressing the back button in the browser--you should see the following message in the console:
+
+----
+The URL has changed to: https://example.com/
+Current state: null
+----
+
+Where _https://example.com_ is the base URL of the page you started from.
+
+Now write the following in the console to move forward in the history stack:
+
+[source,js]
+----
+history.forward()
+----
+
+This is the message you should see in the console:
+
+----
+The URL has changed to: https://example.com/?page=1
+Current state: { page: 1 }
+----
+
+As you can see, the `state` property of the `popstate` event contains the state object passed to the `pushState()` method.
+Let's have a closer look at how the `pushState()` method works and what the state object is.
+
+
+== Using the History API
