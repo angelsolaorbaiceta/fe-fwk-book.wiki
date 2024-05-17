@@ -143,3 +143,140 @@ We'll focus on the following three methods:
 * `history.back()` -- Navigates to the previous entry in the history stack.
 
 * `history.forward()` -- Navigates to the next entry in the history stack.
+
+To navigate between the pages of your SPA, you can use the `pushState()` method to change the hash fragment of the URL and update the view accordingly.
+Let's look at an example to see how this works.
+
+
+=== Example
+
+Say your SPA has three views: _Home_, _About_, and _Contact_, each handled by a component with the same name as the view.
+You could map these components to the following routes:
+
+[source,js]
+----
+const routes = [
+  { 
+    path: '/home', 
+    component: Home 
+  },
+  { 
+    path: '/about', 
+    component: About 
+  },
+  { 
+    path: '/contact', 
+    component: Contact
+  }
+]
+----
+
+If your SPA is hosted at _https://example.com_, you can use the `pushState()` method to navigate between the views by changing the hash fragment of the URL, like so:
+
+[source,js]
+----
+history.pushState({}, '', '#/home')
+history.pushState({}, '', '#/about')
+history.pushState({}, '', '#/contact')
+----
+
+
+=== Using links for navigation
+
+This is nice and all, but the user typically navigates between views by clicking on links or buttons, not by running JavaScript code in the console.
+You can use links with the `href` attribute set to the desired hash fragment to achieve the same effect, but there's a caveat: clicking on a link with a hash fragment will trigger a full page reload by default.
+You don't want this to happen in an SPA, so you need to prevent the default behavior of the link click event and handle the navigation programmatically:
+
+[source,html]
+----
+<a href="#/about" onclick="navigateToAbout">About</a>
+----
+
+And the `navigateToAbout()` function could look like this:
+
+[source,js]
+----
+function navigateTo(event) {
+  event.preventDefault()
+  history.pushState({}, '', event.target.href)
+}
+----
+
+The key here is to prevent the default behavior of the link click event using `event.preventDefault()` and then call the `pushState()` method to update the URL without triggering a full page reload.
+But, at this point, you've only updated the URL--you still need to update the view based on the new URL.
+This is where the `popstate` event comes into play.
+Your router needs to be listening for this event to update the view based on the current URL.
+We'll cover this in more detail in chapters 17 and 18.
+
+
+== Matching routes
+
+Once the router captures the URL changes--by subscribing to the `popstate` event--it needs to determine which route corresponds to the current URL.
+We refer to this process as _matching routes_.
+The router must compare the current URL with the paths defined in the routes to find the correct route to render.
+
+Let's start by defining the anatomy of a route in our framework.
+
+
+=== Route anatomy
+
+A _route_ in this context refers to a URL pattern that maps to a specific component in your SPA.
+As such, a route consists of two main components:
+
+* `path` -- The URL pattern that the route matches.
+* `component` -- The component that should be rendered when the route is matched.
+
+Here's an example of a route object:
+
+[source,js]
+----
+{
+  path: '/home',
+  component: Home
+}
+----
+
+This route object defines a route that matches the URL _https://example.com/#/home_ and renders the `Home` component when the route is matched.
+
+NOTE: Recall that we use the hash fragment of the URL to define the routes in our SPA, so the route above corresponds to the URL _https://example.com/#/home_ and not _https://example.com/home_.
+
+This `/home` path is a simple example.
+It only matches the exact URL _https://example.com/\#/home_?
+But what about routes with parameters? Such as: 
+
+* _https://example.com/#/user/123_ or 
+* _https://example.com/#/user/123/config_
+
+The `123` part is the user's id--a parameter that can vary. 
+We need a way to match routes with dynamic segments and capture their values for the application to use.
+This is how we'll handle it: parameters in the routes are preceded by a colon (`:`) in the route definition.
+
+For example, the routes in the list above could be defined as follows:
+
+[source,js]
+[subs="quotes"]
+----
+const routes = [
+  {
+    path: '/user/**:id**',
+    component: User
+  },
+  {
+    path: '/user/**:id**/config',
+    component: UserConfig
+  }
+]
+----
+
+The router matcher should be able to identify these dynamic segments and extract their values from the URL.
+This can be achieved with some Regular Expressions (RegEx) magic, which we'll cover in the next section.
+
+
+And let's not forget about query parameters, which are another way to pass data in the URL.
+Our router should be able to handle these:
+
+* _https://example.com/#/search?q=keyword_ or
+* _https://example.com/#/user/123?tab=profile_
+
+Query parameters aren't defined in the route configuration; these are dynamic and don't need to be predefined.
+In any case, the router should extract them and make them available to the application.

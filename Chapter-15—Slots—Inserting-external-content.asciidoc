@@ -610,7 +610,7 @@ So, as a quick recap, your `traverseDFS()` function will have four parameters:
 Create a new file under the _src/_ folder called _traverse-dom.js_ and add the following code:
 
 .Traversing the DOM in a depth-first manner (_traverse-dom.js_)
-[source, js]
+[source,js]
 ----
 export function traverseDFS(
   vdom,
@@ -670,7 +670,7 @@ To keep the `traverseDFS()` function generic and not give it knowledge of the `t
 Modify your code to include a `shouldSkipBranch()` function as the third parameter of the `traverseDFS()` function:
 
 .Skipping entire branches in the traversal (_traverse-dom.js_)
-[source, diff]
+[source,diff]
 ----
     export function traverseDFS(
       vdom,
@@ -698,7 +698,7 @@ You want to traverse the virtual DOM tree and if the encountered node is a slot,
 Create a new file under the _src/_ folder called _slots.js_ and add the following code:
 
 .Filling the slots (_slots.js_)
-[source, js]
+[source,js]
 ----
 import { DOM_TYPES, hFragment } from './h'
 import { traverseDFS } from './traverse-dom'
