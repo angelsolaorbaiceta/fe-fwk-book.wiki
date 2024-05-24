@@ -399,12 +399,45 @@ Now let's implement the `makeMatcherWithoutParams()` function, as it's a bit sim
 
 === Creating a route matcher without parameters
 
+The Regex for routes without parameters is simpler because we don't need to capture any values.
+We can use the `^` and `$` characters to match the entire path.
+If the path is a catch-all route (`\*`), we'll use the `.*` pattern to match any character.
 
-.Creating a route matcher without parameters
+Thus, given a path, the Regex for a route without parameters will look like this:
+
+* `/home` -> `^/home$`
+* `/about` -> `^/about$`
+* `\*` -> `^.*$`
+
+Write the following code in the _route-matchers.js_ file:
+
+.The regex for routes without parameters
 [source,js]
 ----
 const CATCH_ALL_ROUTE = '*'
 
+function makeRouteWithoutParamsRegex({ path }) {
+  if (path === CATCH_ALL_ROUTE) {
+    return new RegExp('^.*$')
+  }
+
+  return new RegExp(`^${path}$`)
+}
+----
+
+This function creates the Regex for routes without parameters.
+Let's use it to implement the `makeMatcherWithoutParams()` function.
+This function will return a route matcher object with the following methods:
+
+* `checkMatch(path: string)` -- Simply checks if the Regex matches the path.
+* `extractParams(path: string)` -- Returns an empty object because there are no parameters to extract.
+* `extractQuery(path: string)` -- Extracts the query parameters from the path (we'll implement this function later).
+
+Write the following code in the _route-matchers.js_ file:
+
+.Creating a route matcher without parameters
+[source,js]
+----
 function makeMatcherWithoutParams(route) {
   const regex = makeRouteWithoutParamsRegex(route)
   const isRedirect = typeof route.redirect === 'string'
@@ -421,15 +454,13 @@ function makeMatcherWithoutParams(route) {
     extractQuery,
   }
 }
-
-function makeRouteWithoutParamsRegex({ path }) {
-  if (path === CATCH_ALL_ROUTE) {
-    return new RegExp('^.*$')
-  }
-
-  return new RegExp(`^${path}$`)
-}
 ----
+
+As you can see, the `extractQuery()` method is returned in the matcher object, but it isn't implemented yet.
+Let's implement it next.
+
+The `extractQuery()` function will be responsible for extracting the query parameters from the path (recall that we're using the hash fragment of the URL as our path).
+The query parameters are the part of the path that comes after the question mark (`?`).
 
 .Extracting query parameters from the path
 [source,js]
@@ -450,6 +481,18 @@ function extractQuery(path) {
 
 === Creating a route matcher with parameters
 
+.The regex for routes with parameters
+[source,js]
+----
+function makeRouteWithParamsRegex({ path }) {
+  const regex = path.replace(
+    /:([^/]+)/g,
+    (_, paramName) => `(?<${paramName}>[^/]+)`
+  )
+
+  return new RegExp(`^${regex}$`)
+}
+----
 
 .Creating a route matcher with parameters
 [source,js]
@@ -470,14 +513,5 @@ function makeMatcherWithParams(route) {
     },
     extractQuery,
   }
-}
-
-function makeRouteWithParamsRegex({ path }) {
-  const regex = path.replace(
-    /:([^/]+)/g,
-    (_, paramName) => `(?<${paramName}>[^/]+)`
-  )
-
-  return new RegExp(`^${regex}$`)
 }
 ----
