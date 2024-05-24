@@ -270,6 +270,8 @@ const routes = [
 
 The router matcher should be able to identify these dynamic segments and extract their values from the URL.
 This can be achieved with some Regular Expressions (RegEx) magic, which we'll cover in the next section.
+Routes are attempted in order, so the order in which they are defined matters.
+If a given URL matches multiple routes, the first one defined in the list will be used.
 
 
 And let's not forget about query parameters, which are another way to pass data in the URL.
@@ -280,3 +282,202 @@ Our router should be able to handle these:
 
 Query parameters aren't defined in the route configuration; these are dynamic and don't need to be predefined.
 In any case, the router should extract them and make them available to the application.
+
+
+=== Redirect routes
+
+Sometimes you need to redirect users from one route to another. 
+For example, if you originally had a route `/profile`` and later changed it to `/user`, you don't want to break any existing links. 
+Instead, you can set up a redirect from `/profile` to `/user`.
+
+Here's how to define a redirect route:
+
+[source,js]
+----
+{
+  path: '/profile',
+  redirect: '/user'
+}
+----
+
+When the router encounters a redirect route, it navigates to the new route and renders the appropriate component. 
+In this case, the `/user` route would be displayed instead of `/profile`:
+
+[source,js]
+----
+{
+  path: '/user',
+  component: User
+}
+----
+
+So, when users go to `/profile`, the User component is rendered because the router redirects them to `/user`. 
+This way, the router seamlessly handles the change without breaking any links.
+
+
+=== Catch-all route
+
+A useful feature in a router is the ability to define a catch-all route that matches any URL that doesn't match any other route.
+You typically want to render a "Not Found" component when the URL doesn't match any of the defined routes.
+Because routes are checked in order, the catch-all route should be defined last in the list of routes.
+
+To define a catch-all route, you can use a wildcard character (`*`) in the path:
+
+[source,js]
+----
+{
+  path: '*',
+  component: NotFound
+}
+----
+
+Let's now roll up our sleeves and start implementing the router matcher.
+
+
+== The Route Matchers
+
+Let's now think about how to implement the route matchers.
+Each route configured in the router will have a corresponding route matcher object.
+This object is responsible to check if a given path matches the route, extract the route parameters and query parameters.
+Thus, each route matcher will have the following methods:
+
+* `checkMatch(path: string)` -- Checks if the given path matches the route.
+* `extractParams(path: string)` -- Extracts the route parameters from the path.
+* `extractQuery(path: string)` -- Extracts the query parameters from the path.
+
+If the `checkMatch()` method returns `true`, the route matcher is considered a match for the given path.
+If it returns false, calling the `extractParams()` and `extractQuery()` methods wouldn't make sense because the path doesn't match the route.
+
+[NOTE]
+.The route path
+====
+When we refer to the "path" in the context of a route, we mean the part of the URL that comes after the hash fragment (`\#`).
+So, if the URL is https://example.com/#/user/123, the path is `/user/123`.
+====
+
+A route matcher object should also have a `route` property that contains the route configuration object.
+We'll also find handy a `isRedirect` property to determine if the route is a redirect route.
+
+We're aiming at an API that looks like this:
+
+[source,typescript]
+----
+type RouteMatcher = {
+  route: Route;
+  isRedirect: boolean;
+
+  checkMatch: (path: string) => boolean;
+  extractParams: (path: string) => { [x: string]: string };
+  extractQuery: (path: string) => { [x: string]: string };
+};
+----
+
+Routes can have parameters or not, so we need to create two different types of route matchers: one for routes with parameters and another for routes without parameters--the Regex will be different in each case.
+Determining if a route has parameters is straightforward: we just need to check if the path contains a colon (`:`).
+
+Create a new file named _route-matchers.js_ in the _src/_ directory of the _runtime_ package.
+You'll now write a `makeRouteMatcher()` function that creates the appropriate route matcher based on the route configuration.
+Write the following code in the file:
+
+.The route matcher factory function
+[source,js]
+----
+export function makeRouteMatcher(route) {
+  return routeHasParams(route)
+    ? makeMatcherWithParams(route)
+    : makeMatcherWithoutParams(route)
+}
+
+function routeHasParams({ path }) {
+  return path.includes(':')
+}
+----
+
+The code is straightforward: it checks if the route has parameters by looking for a colon (`:`) in the path and then calls the appropriate function to create the route matcher.
+Now let's implement the `makeMatcherWithoutParams()` function, as it's a bit simpler than the one with parameters.
+
+
+=== Creating a route matcher without parameters
+
+
+.Creating a route matcher without parameters
+[source,js]
+----
+const CATCH_ALL_ROUTE = '*'
+
+function makeMatcherWithoutParams(route) {
+  const regex = makeRouteWithoutParamsRegex(route)
+  const isRedirect = typeof route.redirect === 'string'
+
+  return {
+    route,
+    isRedirect,
+    checkMatch(path) {
+      return regex.test(path)
+    },
+    extractParams() {
+      return {}
+    },
+    extractQuery,
+  }
+}
+
+function makeRouteWithoutParamsRegex({ path }) {
+  if (path === CATCH_ALL_ROUTE) {
+    return new RegExp('^.*$')
+  }
+
+  return new RegExp(`^${path}$`)
+}
+----
+
+.Extracting query parameters from the path
+[source,js]
+----
+function extractQuery(path) {
+  const queryIndex = path.indexOf('?')
+
+  if (queryIndex === -1) {
+    return {}
+  }
+
+  const search = new URLSearchParams(path.slice(queryIndex + 1))
+
+  return Object.fromEntries(search.entries())
+}
+----
+
+
+=== Creating a route matcher with parameters
+
+
+.Creating a route matcher with parameters
+[source,js]
+----
+function makeMatcherWithParams(route) {
+  const regex = makeRouteWithParamsRegex(route)
+  const isRedirect = typeof route.redirect === 'string'
+
+  return {
+    route,
+    isRedirect,
+    checkMatch(path) {
+      return regex.test(path)
+    },
+    extractParams(path) {
+      const { groups } = regex.exec(path)
+      return groups
+    },
+    extractQuery,
+  }
+}
+
+function makeRouteWithParamsRegex({ path }) {
+  const regex = path.replace(
+    /:([^/]+)/g,
+    (_, paramName) => `(?<${paramName}>[^/]+)`
+  )
+
+  return new RegExp(`^${regex}$`)
+}
+----
