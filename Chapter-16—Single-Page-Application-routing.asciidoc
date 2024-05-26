@@ -1,19 +1,17 @@
 NOTE: You can check the code written for this chapter in the https://github.com/angelsolaorbaiceta/fe-fwk-book/pull/194[#194 pull request].
 
-The concept of _routing_ plays a pivotal role in determining how users navigate through web applications. 
-Traditionally, when users visit a website, each click on a link or interaction triggers a request to the server, resulting in the loading of a new HTML page.
-However, with the advent of single-page applications (SPAs), this paradigm has shifted dramatically.
+The concept of _routing_ is crucial for web application navigation. 
+Traditionally, visiting a website involved making a server request for each click or interaction, leading to the loading of a new HTML page. 
+However, Single-Page Applications (SPAs) have transformed this approach.
 
-SPAs offer a dynamic and interactive user experience by loading a single HTML page initially and then updating its content dynamically as users interact with the application. 
-_Routing_ in SPAs refers to the mechanism by which the application manages the display of different views or "pages" based on the URL or user interactions, all without requiring full page reloads.
-One of the key advantages of SPAs and their routing mechanisms is the ability to provide a seamless and responsive user experience akin to that of desktop applications. 
-By handling navigation on the client-side rather than relying on server requests for each interaction, SPAs can deliver faster load times, smoother transitions between views, and a more engaging overall experience for users.
+SPAs provide a dynamic and interactive user experience by loading a single HTML page initially and updating its content dynamically as users interact. 
+_Routing_ in SPAs refers to how the application manages different views or "pages" based on the URL or user interactions, all without full page reloads. 
+This client-side navigation leads to faster load times, smoother transitions, and a more engaging user experience.
 
-But how do SPAs manage to handle routing on the client-side without requiring server requests for each route change?
-The key lies in leveraging the hash fragment (#) of the URL in conjunction with essential Browser APIs.
-This chapter will delve into the mechanics of hash routing, shedding light on its inner workings and importance.
-Subsequently, chapter 17 will guide you through the process of implementing your own router, followed by instructions on integrating it with the application instance of the framework in chapter 18.
-
+But how do SPAs handle routing on the client-side without server requests for each route change? 
+The answer lies in leveraging the URL hash fragment (#) along with essential Browser APIs. 
+This chapter explores the mechanics of hash routing, its inner workings, and its importance. 
+Chapter 17 will guide you through implementing your own router, and chapter 18 will show how to integrate it with the application instance of the framework.
 
 == The URL hash fragment
 

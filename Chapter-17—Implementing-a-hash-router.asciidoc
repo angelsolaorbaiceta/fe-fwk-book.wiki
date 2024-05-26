@@ -1,3 +1,5 @@
 NOTE: You can check the code written for this chapter in the https://github.com/angelsolaorbaiceta/fe-fwk-book/pull/194[#194 pull request].
 
-WIP
+
+In the previous chapter you implemented the route matchers.
+In this chapter you'll implement the `HashRouter`: a router that uses the hash part of the URL to match the routes in your application.
