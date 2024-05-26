@@ -461,6 +461,10 @@ Let's implement it next.
 
 The `extractQuery()` function will be responsible for extracting the query parameters from the path (recall that we're using the hash fragment of the URL as our path).
 The query parameters are the part of the path that comes after the question mark (`?`).
+If the question mark isn't present the function should return an empty object.
+Otherwise, it uses the `URLSearchParams` API to parse the query parameters and return them as an object.
+
+Write the following code in the _route-matchers.js_ file:
 
 .Extracting query parameters from the path
 [source,js]
@@ -478,8 +482,51 @@ function extractQuery(path) {
 }
 ----
 
+You can easily test this function in the browser console.
+Here's a quick example:
+
+[source,js]
+[subs="quotes"]
+----
+const route = { path: '/home' }
+const matcher = makeMatcherWithoutParams(route)
+
+matcher.checkMatch('/users') _// false_
+matcher.checkMatch('/home') _// true_
+
+matcher.extractQuery('/home') _// {}_
+matcher.extractQuery('/home?tab=profile') _// { tab: 'profile' }_
+----
+
+Let's now tackle the more complex case of routes with parameters.
+
 
 === Creating a route matcher with parameters
+
+As you can imagine the most challenging part of routes with parameters is creating the Regex.
+What we're aiming for is to capture the values of the parameters in the path.
+If we had the following route:
+
+* `/user/:id/orders/:orderId`
+
+We want a regex where the parameters are transformed into named capture groups, like this:
+
+* `\^/user/(?<id>[^/]+)/orders/(?<orderId>[^/]+)$`
+
+
+NOTE: if you need a refresher on named capture groups, check the https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Regular_expressions/Named_capturing_group[MDN docs].
+
+The JavaScript https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/replace[`replace()` method] is perfect for this task.
+You can pass it a pattern and a function that will be called for each match, allowing you to transform the match into the desired format.
+The https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/replace#specifying_a_function_as_the_replacement[replacement function] receives the following arguments:
+
+* `match` -- The matched substring.
+* `group1`, `group2`, ... -- The captured groups in the match.
+
+In our case, we're only interested in the name the parameter in the route path has, as we'll use it as the name of the capture group.
+This is the second argument of the function, which we'll call `paramName`.
+
+Write the following code in the _route-matchers.js_ file:
 
 .The regex for routes with parameters
 [source,js]
@@ -493,6 +540,11 @@ function makeRouteWithParamsRegex({ path }) {
   return new RegExp(`^${regex}$`)
 }
 ----
+
+Having the Regex, we can now implement the `makeMatcherWithParams()` function.
+It's very similar to the `makeMatcherWithoutParams()` function, but it uses the Regex for routes with parameters and implements the `extractParams()` method to extract the parameter values from the path.
+
+Write the following code in the _route-matchers.js_ file:
 
 .Creating a route matcher with parameters
 [source,js]
@@ -513,5 +565,104 @@ function makeMatcherWithParams(route) {
     },
     extractQuery,
   }
+}
+----
+
+Great! You've now implemented the route matchers for routes with and without parameters.
+Let's quickly test the route matcher with parameters in the browser console:
+
+[source,js]
+[subs="quotes"]
+----
+const route = { path: '/user/:id/orders/:orderId' }
+const matcher = makeMatcherWithParams(route)
+
+matcher.checkMatch('/user/123/orders/456') _// true_
+matcher.extractParams('/user/123/orders/456') _// { id: '123', orderId: '456' }_
+----
+
+It works as expected!
+Using this matcher objects, you can now implement the router that will handle the navigation in your SPA.
+That's what we'll cover in the next chapter.
+
+Here's the code you've written for this chapter, inside the _route-matchers.js_ file:
+
+[source,js]
+----
+const CATCH_ALL_ROUTE = '*'
+
+
+export function makeRouteMatcher(route) {
+  return routeHasParams(route)
+    ? makeMatcherWithParams(route)
+    : makeMatcherWithoutParams(route)
+}
+
+function routeHasParams({ path }) {
+  return path.includes(':')
+}
+
+function makeMatcherWithParams(route) {
+  const regex = makeRouteWithParamsRegex(route)
+  const isRedirect = typeof route.redirect === 'string'
+
+  return {
+    route,
+    isRedirect,
+    checkMatch(path) {
+      return regex.test(path)
+    },
+    extractParams(path) {
+      const { groups } = regex.exec(path)
+      return groups
+    },
+    extractQuery,
+  }
+}
+
+function makeRouteWithParamsRegex({ path }) {
+  const regex = path.replace(
+    /:([^/]+)/g,
+    (_, paramName) => `(?<${paramName}>[^/]+)`
+  )
+
+  return new RegExp(`^${regex}$`)
+}
+
+function makeMatcherWithoutParams(route) {
+  const regex = makeRouteWithoutParamsRegex(route)
+  const isRedirect = typeof route.redirect === 'string'
+
+  return {
+    route,
+    isRedirect,
+    checkMatch(path) {
+      return regex.test(path)
+    },
+    extractParams() {
+      return {}
+    },
+    extractQuery,
+  }
+}
+
+function makeRouteWithoutParamsRegex({ path }) {
+  if (path === CATCH_ALL_ROUTE) {
+    return new RegExp('^.*$')
+  }
+
+  return new RegExp(`^${path}$`)
+}
+
+function extractQuery(path) {
+  const queryIndex = path.indexOf('?')
+
+  if (queryIndex === -1) {
+    return {}
+  }
+
+  const search = new URLSearchParams(path.slice(queryIndex + 1))
+
+  return Object.fromEntries(search.entries())
 }
 ----
