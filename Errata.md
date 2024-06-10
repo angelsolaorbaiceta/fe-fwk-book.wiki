@@ -7,7 +7,7 @@ While our aim is always perfection, we embrace the inevitability of imperfection
 
 ## Bug in the `arraysDiff()` function.
 
-As noted by @terrence-ou , the current implementation of the `arraysDiff()` function doesn't deal with duplicate values.
+As noted by @terrence-ou, the current implementation of the `arraysDiff()` function doesn't deal with duplicate values.
 For example:
 
 ```js
