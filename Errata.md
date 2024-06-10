@@ -50,7 +50,7 @@ The problem is in how the added and removed items are searched for:
 That `includes()` usage stops at the first match, thus missing duplicates.
 
 
-### Solution
+### Solution
 
 Solving this problem requires to count how many times a given item appears in each array.
 A count map is created for each array for this purpose:
