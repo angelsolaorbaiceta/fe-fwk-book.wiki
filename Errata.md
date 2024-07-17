@@ -213,7 +213,7 @@ But the logic incrementing the `index` variable (`index ? index + i : null`) has
     - When the node is of `type == 'component'`: in this case, the component's view might have more than one top-level nodes. This happens when the component returns a fragment. The `index` variable needs to be incremented according to the number of items in that fragment.
     - When the node is of `type == 'fragment'`: in this case, the `index` variable also needs to be incremented according to the number of items in that fragment.
 
-### The Fix
+### Solution
 
 Fixing this issue is as simple as changing the logic that increments the `index` variable to account for the cases of components with fragments:
 
@@ -268,3 +268,175 @@ function createFragmentNodes(vdom, parentEl, index, hostComponent) {
 }
 ```
 
+
+# Chapter 9
+
+
+## Swapping two components that have top-level fragments
+
+See [Issue #267](https://github.com/angelsolaorbaiceta/fe-fwk-book/issues/267).
+
+### The Problem
+
+As explained in issue #267 there is a bug in the `patchChildren()` function that causes only the first element of a component that uses a top-level fragment to be moved.
+
+For example, if we have the component:
+
+```js
+const Component = defineComponent({
+  render() {
+    return hFragment([
+      h('span', {}, ['A']), 
+      h('span', {}, ['B'])
+    ])
+  },
+})
+```
+
+Which has a top-level fragment containing two spans:
+
+```html
+<span>A</span>
+<span>B</span>
+```
+
+Let's mount an application using two of those components, the first with `key = a` and the second with `key = b`:
+
+```js
+const oldVdom = hFragment([
+  h(Component, { key: 'a' }),
+  h(Component, { key: 'b' }),
+])
+
+mountDOM(oldVdom, document.body)
+```
+
+If we now create a new vdom tree which swaps the order of the components, and patch the DOM, like so:
+
+```javascript
+const newVdom = hFragment([
+  h(Component, { key: 'b' }),
+  h(Component, { key: 'a' }),
+])
+
+patchDOM(oldVDom, newVDom, document.body)
+```
+
+✅ We would expect the following output:
+
+```html
+<!-- Component "key = b" -->
+<span>A</span>
+<span>B</span>
+
+<!-- Component "key = a" -->
+<span>A</span>
+<span>B</span>
+```
+
+❌ But instead, what we get (before this fix) is:
+
+```html
+<span>A</span>
+<span>A</span>
+
+<span>B</span>
+<span>B</span>
+```
+
+The problem is in the `patchChildren()` function, as only one element is moved in every case:
+
+```js
+function patchChildren(oldVdom, newVdom, hostComponent) {
+  // -- snip -- //
+
+  for (const operation of diffSeq) {
+    // -- snip -- //
+
+    switch (operation.op) {
+      // -- snip -- //
+      case ARRAY_DIFF_OP.MOVE: {
+        const oldChild = oldChildren[originalIndex]
+        const newChild = newChildren[index]
+        const el = oldChild.el 👈
+        const elAtTargetIndex = parentEl.childNodes[index + offset]
+
+        parentEl.insertBefore(el, elAtTargetIndex) 👈
+        patchDOM(oldChild, newChild, parentEl, hostComponent)
+
+        break
+      }
+    }
+  }
+}
+```
+
+This works in most cases, but when the vdom to be moved is a component whose top-level element is a fragment, this code only moves the first element in the fragment.
+
+
+### Solution
+
+The solution requires the `patchChildren()` function to determine if it's attempting to move a component.
+A function to check whether the vdom is a component is added in the _h.js_ file:
+
+```js
+export function isComponent({ tag }) {
+  return typeof tag === 'function'
+}
+```
+
+Using this function, we can determine if the move operation is attempting to move a component.
+If so, we have to move all its elements (one in case the top-level is an HTML element; multiple if the top-level is a fragment):
+
+```js
+case ARRAY_DIFF_OP.MOVE: {
+  const oldChild = oldChildren[originalIndex]
+  const newChild = newChildren[index]
+  const elAtTargetIndex = parentEl.childNodes[index + offset]
+
+  const elementsToMove = isComponent(oldChild)
+    ? oldChild.component.elements
+    : [oldChild.el]
+ 
+  // -- snip -- //
+
+  break
+}
+```
+
+> [!NOTE]
+> Recall that the `Component` class' `elements` property is an array of all the top-level elements of the component.
+
+Now, we simply need to move each element in the `elementsToMove` array:
+
+```js
+elementsToMove.forEach((el) => {
+  parentEl.insertBefore(el, elAtTargetIndex)
+  patchDOM(oldChild, newChild, parentEl, hostComponent)
+})
+```
+
+The full code for the move case is then:
+
+```js
+case ARRAY_DIFF_OP.MOVE: {
+  const oldChild = oldChildren[originalIndex]
+  const newChild = newChildren[index]
+  const elAtTargetIndex = parentEl.childNodes[index + offset]
+
+  const elementsToMove = isComponent(oldChild)
+    ? oldChild.component.elements
+    : [oldChild.el]
+
+  elementsToMove.forEach((el) => {
+    parentEl.insertBefore(el, elAtTargetIndex)
+    patchDOM(oldChild, newChild, parentEl, hostComponent)
+  })
+
+  break
+}
+```
+
+> [!NOTE]
+> This code should have been written as part of modifying the `patchDOM()` function in chapter 9, but I completely missed that case.
+> Thanks to @Raven-79 for reporting it.
