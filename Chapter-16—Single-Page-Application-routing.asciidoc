@@ -377,7 +377,7 @@ Create a new file named _route-matchers.js_ in the _src/_ directory of the _runt
 You'll now write a `makeRouteMatcher()` function that creates the appropriate route matcher based on the route configuration.
 Write the following code in the file:
 
-.The route matcher factory function
+.The route matcher factory function (_route-matchers.js_)
 [source,js]
 ----
 export function makeRouteMatcher(route) {
@@ -409,7 +409,7 @@ Thus, given a path, the Regex for a route without parameters will look like this
 
 Write the following code in the _route-matchers.js_ file:
 
-.The regex for routes without parameters
+.The regex for routes without parameters (_route-matchers.js_)
 [source,js]
 ----
 const CATCH_ALL_ROUTE = '*'
@@ -433,7 +433,7 @@ This function will return a route matcher object with the following methods:
 
 Write the following code in the _route-matchers.js_ file:
 
-.Creating a route matcher without parameters
+.Creating a route matcher without parameters (_route-matchers.js_)
 [source,js]
 ----
 function makeMatcherWithoutParams(route) {
@@ -464,7 +464,7 @@ Otherwise, it uses the `URLSearchParams` API to parse the query parameters and r
 
 Write the following code in the _route-matchers.js_ file:
 
-.Extracting query parameters from the path
+.Extracting query parameters from the path (_route-matchers.js_)
 [source,js]
 ----
 function extractQuery(path) {
@@ -526,7 +526,7 @@ This is the second argument of the function, which we'll call `paramName`.
 
 Write the following code in the _route-matchers.js_ file:
 
-.The regex for routes with parameters
+.The regex for routes with parameters (_route-matchers.js_)
 [source,js]
 ----
 function makeRouteWithParamsRegex({ path }) {
@@ -544,7 +544,7 @@ It's very similar to the `makeMatcherWithoutParams()` function, but it uses the 
 
 Write the following code in the _route-matchers.js_ file:
 
-.Creating a route matcher with parameters
+.Creating a route matcher with parameters (_route-matchers.js_)
 [source,js]
 ----
 function makeMatcherWithParams(route) {
@@ -585,6 +585,7 @@ That's what we'll cover in the next chapter.
 
 Here's the code you've written for this chapter, inside the _route-matchers.js_ file:
 
+.The complete code for the route matchers (_route-matchers.js_)
 [source,js]
 ----
 const CATCH_ALL_ROUTE = '*'

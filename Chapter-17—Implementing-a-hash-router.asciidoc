@@ -3,3 +3,440 @@ NOTE: You can check the code written for this chapter in the https://github.com/
 
 In the previous chapter you implemented the route matchers.
 In this chapter you'll implement the `HashRouter`: a router that uses the hash part of the URL to match the routes in your application.
+
+.The `HashRouter` class (_router.js_)
+[source,js]
+----
+import { makeRouteMatcher } from './route-matchers'
+
+export class HashRouter {
+  #matchers = []
+
+  constructor(routes = []) {
+    this.#matchers = routes.map(makeRouteMatcher)
+  }
+
+  async init() {
+    // TODO: Implement the initialization logic
+  }
+
+  destroy() {
+    // TODO: Implement the destruction logic
+  }
+
+  navigateTo(path) {
+    // TODO: Implement the navigateTo logic
+  }
+
+  back() {
+    // TODO: Implement the back logic
+  }
+
+  forward() {
+    // TODO: Implement the forward logic
+  }
+}
+----
+
+
+.Implementing the initialization and destruction logic (_router.js_)
+[source,diff]
+----
+  export class HashRouter {
+    // -- snip -- //
+
+++  // Saved to a variable to be able to remove the event listener in the destroy() method.
+++  #onPopState = () => this.#matchCurrentRoute()
+
+++  #isInitialized = false  
+
+    async init() {
+++    if (this.#isInitialized) {
+++      return
+++    }
+++
+++    if (document.location.hash === '') {
+++      window.history.replaceState({}, '', '#/')
+++    }
+++
+++    window.addEventListener('popstate', this.#onPopState)
+++    await this.#matchCurrentRoute()
+++
+++    this.#isInitialized = true
+    }
+
+    destroy() {
+++    if (!this.#isInitialized) {
+++      return
+++    }
+++
+++    window.removeEventListener('popstate', this.#onPopState)
+++    this.#isInitialized = false
+    }
+
+++  #matchCurrentRoute() {
+++    // TODO: Implement the logic to match the current route
+++  }
+  }
+----
+
+
+.Getting the current route hash, and navigating to it (_router.js_)
+[source,diff]
+----
+  export class HashRouter {
+    // -- snip -- //
+
+++  get #currentRouteHash() {
+++    const hash = document.location.hash
+++
+++    if (hash === '') {
+++      return '/'
+++    }
+++
+++    return hash.slice(1)
+++  }
+
+    // -- snip -- //
+
+    #matchCurrentRoute() {
+++    return this.navigateTo(this.#currentRouteHash)
+    }
+  }
+----
+
+.Finding the matcher that matches the current route (_router.js_)
+[source,diff]
+----
+  export class HashRouter {
+    // -- snip -- //
+
+++  #matchedRoute = null
+
+    async navigateTo(path) {
+++    const matcher = this.#matchers.find((matcher) =>
+++      matcher.checkMatch(path)
+++    )
+++
+++    if (matcher == null) {
+++      console.warn(`[Router] No route matches path "${path}"`)
+++
+++      this.#matchedRoute = null
+++      this.#params = {}
+++      this.#query = {}
+++
+++      return
+++    }
+++
+++    if (matcher.isRedirect) {
+++      return this.navigateTo(matcher.route.redirect)
+++    }
+++
+++    const from = this.#matchedRoute
+++    const to = matcher.route
+++
+++    this.#matchedRoute = matcher.route
+++    this.#params = matcher.extractParams(path)
+++    this.#query = matcher.extractQuery(path)
+++    this.#pushState(path)
+    }
+    
+++  #pushState(path) {
+++    // TODO: Implement the pushState logic
+++  }
+  }
+----
+
+
+.Saving the matched route parameters and query (_router.js_)
+[source,diff]
+----
+  export class HashRouter {
+    // -- snip -- //
+
+    #matchedRoute = null
+++  #params = {}
+++  #query = {}
+
+    async navigateTo(path) {
+      const matcher = this.#matchers.find((matcher) =>
+        matcher.checkMatch(path)
+      )
+
+      if (matcher == null) {
+        console.warn(`[Router] No route matches path "${path}"`)
+
+        this.#matchedRoute = null
+++      this.#params = {}
+++      this.#query = {}
+
+        return
+      }
+
+      if (matcher.isRedirect) {
+        return this.navigateTo(matcher.route.redirect)
+      }
+
+      const from = this.#matchedRoute
+      const to = matcher.route
+
+      this.#matchedRoute = matcher.route
+++    this.#params = matcher.extractParams(path)
+++    this.#query = matcher.extractQuery(path)
+      this.#pushState(path)
+    }
+  }
+----
+
+.Implementing the `#pushState()` method (_router.js_)
+[source,diff]
+----
+  export class HashRouter {
+    // -- snip -- //
+
+    #pushState(path) {
+++    window.history.pushState({}, '', `#${path}`)
+    }
+  }
+----
+
+
+.Getters for the params, query and matched route (_router.js_)
+[source,diff]
+----
+  export class HashRouter {
+    // -- snip -- //
+
+    #matchedRoute = null
+++  get matchedRoute() {
+++    return this.#matchedRoute
+++  }
+
+    #params = {}
+++  get params() {
+++    return this.#params
+++  }
+
+    #query = {}
+++  get query() {
+++    return this.#query
+++  }
+
+    // -- snip -- //
+  }
+----
+
+.Implementing the `back()` and `forward()` methods (_router.js_)
+[source,diff]
+----
+  export class HashRouter {
+    // -- snip -- //
+
+    back() {
+++    window.history.back()
+    }
+
+    forward() {
+++    window.history.forward()
+    }
+  }
+----
+
+This is what you should have so far:
+
+.The `HashRouter` class (_router.js_)
+[source,js]
+----
+import { makeRouteMatcher } from './route-matchers'
+
+export class HashRouter {
+  #matchers = []
+  #onPopState = () => this.#matchCurrentRoute()
+  #isInitialized = false
+
+  #matchedRoute = null
+  get matchedRoute() {
+    return this.#matchedRoute
+  }
+
+  #params = {}
+  get params() {
+    return this.#params
+  }
+
+  #query = {}
+  get query() {
+    return this.#query
+  }
+
+  get #currentRouteHash() {
+    const hash = document.location.hash
+
+    if (hash === '') {
+      return '/'
+    }
+
+    return hash.slice(1)
+  }
+
+  constructor(routes = []) {
+    this.#matchers = routes.map(makeRouteMatcher)
+  }
+
+  async init() {
+    if (this.#isInitialized) {
+      return
+    }
+
+    if (document.location.hash === '') {
+      window.history.replaceState({}, '', '#/')
+    }
+
+    window.addEventListener('popstate', this.#onPopState)
+    await this.#matchCurrentRoute()
+
+    this.#isInitialized = true
+  }
+
+  destroy() {
+    if (!this.#isInitialized) {
+      return
+    }
+
+    window.removeEventListener('popstate', this.#onPopState)
+    this.#isInitialized = false
+  }
+
+  #matchCurrentRoute() {
+    return this.navigateTo(this.#currentRouteHash)
+  }
+
+  async navigateTo(path) {
+    const matcher = this.#matchers.find((matcher) =>
+      matcher.checkMatch(path)
+    )
+
+    if (matcher == null) {
+      console.warn(`[Router] No route matches path "${path}"`)
+
+      this.#matchedRoute = null
+      this.#params = {}
+      this.#query = {}
+
+      return
+    }
+
+    if (matcher.isRedirect) {
+      return this.navigateTo(matcher.route.redirect)
+    }
+
+    const from = this.#matchedRoute
+    const to = matcher.route
+
+    this.#matchedRoute = matcher.route
+    this.#params = matcher.extractParams(path)
+    this.#query = matcher.extractQuery(path)
+    this.#pushState(path)
+  }
+
+  #pushState(path) {
+    window.history.pushState({}, '', `#${path}`)
+  }
+
+  back() {
+    window.history.back()
+  }
+
+  forward() {
+    window.history.forward()
+  }
+}
+----
+
+
+.Checking if the route can be navigated to according to guards (_router.js_)
+[source,js]
+----
+export class HashRouter {
+  // -- snip -- //
+
+  async #canChangeRoute(from, to) {
+    const guard = to.beforeEnter
+
+    if (typeof guard !== 'function') {
+      return {
+        shouldRedirect: false,
+        shouldNavigate: true,
+        redirectPath: null,
+      }
+    }
+
+    const result = await guard(from?.path, to?.path)
+    if (result === false) {
+      return {
+        shouldRedirect: false,
+        shouldNavigate: false,
+        redirectPath: null,
+      }
+    }
+
+    if (typeof result === 'string') {
+      return {
+        shouldRedirect: true,
+        shouldNavigate: false,
+        redirectPath: result,
+      }
+    }
+
+    return {
+      shouldRedirect: false,
+      shouldNavigate: true,
+      redirectPath: null,
+    }
+  }
+}
+----
+
+.Using the `#canChangeRoute()` method in the `navigateTo()` method (_router.js_)
+[source,diff]
+----
+  export class HashRouter {
+    // -- snip -- //
+
+    async navigateTo(path) {
+      const matcher = this.#matchers.find((matcher) =>
+        matcher.checkMatch(path)
+      )
+
+      if (matcher == null) {
+        console.warn(`[Router] No route matches path "${path}"`)
+
+        this.#matchedRoute = null
+        this.#params = {}
+        this.#query = {}
+
+        return
+      }
+
+      if (matcher.isRedirect) {
+        return this.navigateTo(matcher.route.redirect)
+      }
+
+      const from = this.#matchedRoute
+      const to = matcher.route
+++    const { shouldNavigate, shouldRedirect, redirectPath } =
+++      await this.#canChangeRoute(from, to)
+++
+++    if (shouldRedirect) {
+++      return this.navigateTo(redirectPath)
+++    }
+
+++    if (shouldNavigate) {
+        this.#matchedRoute = matcher.route
+        this.#params = matcher.extractParams(path)
+        this.#query = matcher.extractQuery(path)
+        this.#pushState(path)
+++    }
+    }
+  }
+----
