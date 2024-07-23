@@ -134,9 +134,10 @@ In the _router.js_ file, add the following code:
 
 .Making sure the router is only initialized once and destroyed if needed (_router.js_)
 [source,diff]
+[subs="verbatim,quotes,macros"]
 ----
   export class HashRouter {
-    // -- snip -- //
+    _// -- snip -- //_
 
 ++  #isInitialized = false  
 
