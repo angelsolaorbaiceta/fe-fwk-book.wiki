@@ -160,6 +160,34 @@ In the _router.js_ file, add the following code:
 Now you can be sure the router is initialized only once, and that it is destroyed only when it is initialized.
 Let's think about the initialization logic.
 
+You want to first make sure that the URL in the browser contains a hash portion, and if not, add it yourself.
+Checking if the URL contains a hash is as simple as checking if  `document.location.hash` isn't an empty string.
+As you can read https://developer.mozilla.org/en-US/docs/Web/API/Location/hash[in MDN's documentation]:
+
+> If the URL does not have a fragment identifier, this property contains an empty string, "".
+
+If you find there's no hash fragment, replace the browser's history current state with one includeing the `#/` URL in it (matching the home route):
+
+[source,js]
+----
+window.history.replaceState({}, '', '#/')
+----
+
+Once that's done, you can assume that the hash fragment of the URL is going to be set and can be matched by the router.
+Now you want to subscribe to the `'popstate'` event (as we discussed in the previous chapter) to match the current URL's route every time it changes.
+There's a gotcha here: to unsubscribe from the `'popstate'` event when the `destroy()` method is called, you need to save a reference to the event handler function you use.
+You can save it inside a private member of the class, which you'll call `#onPopState`.
+The event handler should attempt to match the current route.
+You'll implement a `#matchCurrentRoute()` private method to handle that; but we'll get to that later.
+
+As part of initializing the router you want to immediately try to match the current route.
+After subscribing to the `'popstate'` event, call the `#matchCurrentRoute()` method.
+We'll discuss it shortly, but the matching of routes is asynchronous, and as so, you want to `await` for the `#matchCurrentRoute()` method to complete.
+
+
+Inside the _router.js_, write the following code:
+
+
 .Implementing the initialization logic (_router.js_)
 [source,diff]
 ----
