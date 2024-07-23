@@ -77,13 +77,13 @@ Create a new file named _router.js_ and write the code in the following listing.
 .The `HashRouter` class (_router.js_)
 [source,js]
 ----
-import { makeRouteMatcher } from './route-matchers' <1>
+import { makeRouteMatcher } from './route-matchers'
 
 export class HashRouter {
-  #matchers = [] <2>
+  #matchers = []
 
   constructor(routes = []) {
-    this.#matchers = routes.map(makeRouteMatcher) <3>
+    this.#matchers = routes.map(makeRouteMatcher)
   }
 
   async init() {
@@ -107,9 +107,6 @@ export class HashRouter {
   }
 }
 ----
-<1> Import the `makeRouteMatcher` function from the _route-matchers.js_ file.
-<2> Initialize the `#matchers` private property as an empty array.
-<3> In the constructor, create the matchers from the routes passed to the constructor.
 
 
 Your `HashRouter` can now be instantiated with an array of routes, and it'll create a `RouteMatcher` for each route.
