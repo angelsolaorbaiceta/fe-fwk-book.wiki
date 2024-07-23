@@ -163,8 +163,7 @@ In the _router.js_ file, add the following code:
 Now you can be sure the router is initialized only once, and that it is destroyed only when it is initialized.
 Let's think about the initialization logic.
 
-
-.Implementing the initialization and destruction logic (_router.js_)
+.Implementing the initialization logic (_router.js_)
 [source,diff]
 ----
   export class HashRouter {
@@ -195,13 +194,43 @@ Let's think about the initialization logic.
         return
       }
   
-++    window.removeEventListener('popstate', this.#onPopState)
       this.#isInitialized = false
     }
 ++
 ++  #matchCurrentRoute() {
 ++    // TODO: Implement the logic to match the current route
 ++  }
+  }
+----
+
+
+.Implementing the destruction logic (_router.js_)
+[source,diff]
+----
+  export class HashRouter {
+    // -- snip -- //
+
+    // Saved to a variable to be able to remove the event listener in the destroy() method.
+    #onPopState = () => this.#matchCurrentRoute()
+
+    #isInitialized = false  
+
+    async init() {
+      // -- snip -- //
+    }
+
+    destroy() {
+      if (!this.#isInitialized) {
+        return
+      }
+  
+++    window.removeEventListener('popstate', this.#onPopState)
+      this.#isInitialized = false
+    }
+  
+    #matchCurrentRoute() {
+      // TODO: Implement the logic to match the current route
+    }
   }
 ----
 
