@@ -1,19 +1,89 @@
 NOTE: You can check the code written for this chapter in the https://github.com/angelsolaorbaiceta/fe-fwk-book/pull/194[#194 pull request].
 
 
-In the previous chapter you implemented the route matchers.
+In the previous chapter you implemented the route matchers and we looked at how SPA routing works.
 In this chapter you'll implement the `HashRouter`: a router that uses the hash part of the URL to match the routes in your application.
+
+Let's quickly review how the `HashRouter` will be used in the application.
+(We'll focus on the basic functionality of the router, and we'll leave the more advanced features for the second part of the chapter.)
+First, the routes are defined.
+Routes are objects with a `path` property that represents the URL path to match, and a `component` property that represents the component to render when the route is matched:
+
+[source,js]
+----
+const routes = [
+  { path: '/', component: Home },
+  { path: '/about', component: About },
+  { path: '/users/:id', component: User },
+]
+----
+
+Then, the `HashRouter` is created with the routes:
+
+[source,js]
+----
+const router = new HashRouter(routes)
+----
+
+The `HashRouter` is initialized for it to start listening to the URL changes, and match the route that the URL is pointing to:
+
+[source,js]
+----
+await router.init()
+----
+
+When the route changes, the `HashRouter` will render the component associated with the matched route.
+The router can also be used to programmatically navigate to a route:
+
+[source,js]
+----
+router.navigateTo('/about')
+----
+
+As well as going back and forward in the browser history:
+
+[source,js]
+----
+router.back()
+router.forward()
+----
+
+Without further ado, let's start implementing the `HashRouter` class.
+
+
+== The `HashRouter` class—the basics
+
+The `HashRouter` class, for it to implement the aforementioned functionality, will need at least the following methods:
+
+- `init()`—Initializes the router, attaching the necessary event listeners and matching the current route.
+- `destroy()`—Destroys the router, removing the event listeners.
+- `navigateTo(path)`—Navigates to the route with the given path, if it matches any of the routes.
+- `back()`—Goes back in the browser history.
+- `forward()`—Goes forward in the browser history.
+
+
+When the `HashRouter` is instantiated, it will receive an array of routes, and it will create a `RouteMatcher` for each route.
+These are the matchers it'll use to know what route to render when the URL changes.
+
+[NOTE]
+====
+Recall that you implemented a function in last chapter, `makeRouteMatcher()`, that creates a `RouteMatcher` object from a route object.
+It was prepared to read static routes, as well as routes with parameters and query strings.
+====
+
+Create a new file named _router.js_ and write the code in the following listing.
+
 
 .The `HashRouter` class (_router.js_)
 [source,js]
 ----
-import { makeRouteMatcher } from './route-matchers'
+import { makeRouteMatcher } from './route-matchers' <1>
 
 export class HashRouter {
-  #matchers = []
+  #matchers = [] <2>
 
   constructor(routes = []) {
-    this.#matchers = routes.map(makeRouteMatcher)
+    this.#matchers = routes.map(makeRouteMatcher) <3>
   }
 
   async init() {
@@ -37,6 +107,61 @@ export class HashRouter {
   }
 }
 ----
+<1> Import the `makeRouteMatcher` function from the _route-matchers.js_ file.
+<2> Initialize the `#matchers` private property as an empty array.
+<3> In the constructor, create the matchers from the routes passed to the constructor.
+
+
+Your `HashRouter` can now be instantiated with an array of routes, and it'll create a `RouteMatcher` for each route.
+But it doesn't do anything yet.
+Let's start implementing the initialization and destruction logic.
+
+
+=== Initializing and destroying the router
+
+When the `HashRouter` is initialized, it should attach an event listener to the `popstate` event to know when the URL changes.
+You want your router to know when the browser URL changes, so you can see if the hash portion of it matches any of the defined routes.
+It is important that you do it only once, to avoid adding the same event listener multiple times, which could result in your router matching the routes more than once.
+To keep track if the router is initialized, you can use a private property, `#isInitialized`.
+
+When the router is destroyed, you should remove the event listener to avoid matching routes when the router is not needed anymore.
+Imagine your router is destroyed, but the event listener is still attached?
+This would cause your users to scratch their heads.
+If the router is not initialized (i.e. `#isInitialized` is false), you should not destroy it.
+
+Let's start by implementing the logic that determines when the router is initialized or not.
+In the _router.js_ file, add the following code:
+
+.Making sure the router is only initialized once and destroyed if needed (_router.js_)
+[source,diff]
+----
+  export class HashRouter {
+    // -- snip -- //
+
+++  #isInitialized = false  
+
+    async init() {
+--    // TODO: Implement the initialization logic
+++    if (this.#isInitialized) {
+++      return
+++    }
+++
+++    this.#isInitialized = true
+    }
+
+    destroy() {
+--    // TODO: Implement the destruction logic
+++    if (!this.#isInitialized) {
+++      return
+++    }
+++
+++    this.#isInitialized = false
+    }
+  }
+----
+
+Now you can be sure the router is initialized only once, and that it is destroyed only when it is initialized.
+Let's think about the initialization logic.
 
 
 .Implementing the initialization and destruction logic (_router.js_)
@@ -48,13 +173,13 @@ export class HashRouter {
 ++  // Saved to a variable to be able to remove the event listener in the destroy() method.
 ++  #onPopState = () => this.#matchCurrentRoute()
 
-++  #isInitialized = false  
+    #isInitialized = false  
 
     async init() {
-++    if (this.#isInitialized) {
-++      return
-++    }
-++
+      if (this.#isInitialized) {
+        return
+      }
+  
 ++    if (document.location.hash === '') {
 ++      window.history.replaceState({}, '', '#/')
 ++    }
@@ -62,18 +187,18 @@ export class HashRouter {
 ++    window.addEventListener('popstate', this.#onPopState)
 ++    await this.#matchCurrentRoute()
 ++
-++    this.#isInitialized = true
+      this.#isInitialized = true
     }
 
     destroy() {
-++    if (!this.#isInitialized) {
-++      return
-++    }
-++
+      if (!this.#isInitialized) {
+        return
+      }
+  
 ++    window.removeEventListener('popstate', this.#onPopState)
-++    this.#isInitialized = false
+      this.#isInitialized = false
     }
-
+++
 ++  #matchCurrentRoute() {
 ++    // TODO: Implement the logic to match the current route
 ++  }
@@ -354,6 +479,9 @@ export class HashRouter {
 ----
 
 
+
+== Implementing route guards
+
 .Checking if the route can be navigated to according to guards (_router.js_)
 [source,js]
 ----
@@ -440,6 +568,9 @@ export class HashRouter {
     }
   }
 ----
+
+
+== Subscribing to route changes
 
 
 .Adding subscriptions to the router (_router.js_)
@@ -544,6 +675,7 @@ export class HashRouter {
     }
   }
 ----
+
 
 .The resulting `HashRouter` class (_router.js_)
 [source,js]
@@ -721,6 +853,8 @@ export class HashRouter {
 }
 ----
 
+
+==  A no-operation router
 
 .A No-operation router (_router.js_)
 [source,js]
