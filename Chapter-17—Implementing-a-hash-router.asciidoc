@@ -305,6 +305,7 @@ Add the following line in the _router.js_ file:
 ----
 
 
+=== Navigating to a route
 
 
 .Finding the matcher that matches the current route (_router.js_)
