@@ -228,6 +228,51 @@ Inside the _router.js_, write the following code:
   }
 ----
 
+What goes into the `#matchCurrentRoute()` method? you ask.
+This is as simple as calling the `navigateTo()` method (which you'll implement in a minute), passing it the current route.
+The current route is stored in the hash portion of the URL, for example: 
+
+[source]
+----
+https://myapp.com#/about
+                 ⎣______⎦
+----
+
+The `document.location.hash` would return `'#/about'` in this case, so you want to get rid of the `#` character to get the actual route.
+You can do so by calling `slice(1)` on the hash string.
+
+Write the following code inside the _router.js_ file:
+
+
+.Getting the current route hash, and navigating to it (_router.js_)
+[source,diff]
+----
+  export class HashRouter {
+    // -- snip -- //
+
+++  get #currentRouteHash() {
+++    const hash = document.location.hash
+++
+++    if (hash === '') {
+++      return '/'
+++    }
+++
+++    return hash.slice(1)
+++  }
+
+    // -- snip -- //
+
+    #matchCurrentRoute() {
+++    return this.navigateTo(this.#currentRouteHash)
+    }
+  }
+----
+
+Let's focus on the destruction logic.
+When the `destroy()` method is called, you want to simply remove the event listener you attached to the `'popstate'` event in the `init()` method.
+
+Add the following line in the _router.js_ file:
+
 
 .Implementing the destruction logic (_router.js_)
 [source,diff]
@@ -260,29 +305,7 @@ Inside the _router.js_, write the following code:
 ----
 
 
-.Getting the current route hash, and navigating to it (_router.js_)
-[source,diff]
-----
-  export class HashRouter {
-    // -- snip -- //
 
-++  get #currentRouteHash() {
-++    const hash = document.location.hash
-++
-++    if (hash === '') {
-++      return '/'
-++    }
-++
-++    return hash.slice(1)
-++  }
-
-    // -- snip -- //
-
-    #matchCurrentRoute() {
-++    return this.navigateTo(this.#currentRouteHash)
-    }
-  }
-----
 
 .Finding the matcher that matches the current route (_router.js_)
 [source,diff]
