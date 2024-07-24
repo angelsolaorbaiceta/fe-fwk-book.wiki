@@ -508,7 +508,7 @@ Add the following code in the _router.js_ file:
 
 
 .Handling redirects (_router.js_)
-[source,js]
+[source,diff]
 ----
 export class HashRouter {
   // -- snip -- //
