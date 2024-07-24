@@ -304,17 +304,20 @@ Add the following line in the _router.js_ file:
   }
 ----
 
+Let's now implement the `navigateTo()` method.
+
 
 === Navigating to a route
 
+The first thing you want to do inside the `navigateTo()` method is to find the route that matches the given path.
+If there is no matcher that matches the path, you should log a warning to the console and return.
+Let's write this code in the _router.js_ file:
 
-.Finding the matcher that matches the current route (_router.js_)
+.When there is no matching route, return (_router.js_)
 [source,diff]
 ----
   export class HashRouter {
     // -- snip -- //
-
-++  #matchedRoute = null
 
     async navigateTo(path) {
 ++    const matcher = this.#matchers.find((matcher) =>
@@ -324,32 +327,92 @@ Add the following line in the _router.js_ file:
 ++    if (matcher == null) {
 ++      console.warn(`[Router] No route matches path "${path}"`)
 ++
-++      this.#matchedRoute = null
-++      this.#params = {}
-++      this.#query = {}
-++
 ++      return
 ++    }
-++
-++    if (matcher.isRedirect) {
-++      return this.navigateTo(matcher.route.redirect)
-++    }
-++
-++    const from = this.#matchedRoute
-++    const to = matcher.route
-++
+    }
+  }
+----
+
+Okay, and what happens when there is a matching route?
+In this case you wat to save the matched route, the parameters extracted from the path, and the query string extracted from the path.
+Let's add three private properties to the class to save this information: `#matchedRoute`, `#params`, and `#query`.
+Then extract the information from the matcher and save it in these properties using the `extractParams()` and `extractQuery()` methods of the matcher.
+
+Write the following code in the _router.js_ file:
+
+.Extracting the matched route, params and query (_router.js_)
+[source,diff]
+----
+  export class HashRouter {
+    // -- snip -- //
+
+++  #matchedRoute = null
+++  #params = {}
+++  #query = {}
+
+    async navigateTo(path) {
+      const matcher = this.#matchers.find((matcher) =>
+        matcher.checkMatch(path)
+      )
+  
+      if (matcher == null) {
+        console.warn(`[Router] No route matches path "${path}"`)
+  
+        return
+      }
+  
 ++    this.#matchedRoute = matcher.route
 ++    this.#params = matcher.extractParams(path)
 ++    this.#query = matcher.extractQuery(path)
+    }
+  }
+----
+
+So far, when the `navigateTo()` method is called, the router will find the matcher that matches the given path and extract the route, parameters, and query string from it.
+But it isn't informing the browser about the change in the URL, so the URL bar won't reflect the change.
+You want to push the new path to the browser history, so the user can see the change in the URL.
+If you recall, this is done by calling `window.history.pushState()` with the new path as the argument.
+
+Add this code in the _router.js_ file:
+
+.Pushing the new state in the browser history (_router.js_)
+[source,diff]
+----
+  export class HashRouter {
+    // -- snip -- //
+
+   #matchedRoute = null
+   #params = {}
+   #query = {}
+
+    async navigateTo(path) {
+      const matcher = this.#matchers.find((matcher) =>
+        matcher.checkMatch(path)
+      )
+  
+      if (matcher == null) {
+        console.warn(`[Router] No route matches path "${path}"`)
+  
+        return
+      }
+  
+      this.#matchedRoute = matcher.route
+      this.#params = matcher.extractParams(path)
+      this.#query = matcher.extractQuery(path)
 ++    this.#pushState(path)
     }
     
 ++  #pushState(path) {
-++    // TODO: Implement the pushState logic
+++    window.history.pushState({}, '', `#${path}`)
 ++  }
   }
 ----
 
+Great!
+And one more thing, when the `navigateTo()` can't find a matching route, you should clear the matched route, params, and query properties.
+This way, the router will be in a clean state, ready to match the next route.
+
+Add the following code in the _router.js_ file:
 
 .Saving the matched route parameters and query (_router.js_)
 [source,diff]
@@ -358,8 +421,8 @@ Add the following line in the _router.js_ file:
     // -- snip -- //
 
     #matchedRoute = null
-++  #params = {}
-++  #query = {}
+    #params = {}
+    #query = {}
 
     async navigateTo(path) {
       const matcher = this.#matchers.find((matcher) =>
@@ -369,39 +432,27 @@ Add the following line in the _router.js_ file:
       if (matcher == null) {
         console.warn(`[Router] No route matches path "${path}"`)
 
-        this.#matchedRoute = null
+++      this.#matchedRoute = null
 ++      this.#params = {}
 ++      this.#query = {}
 
         return
       }
 
-      if (matcher.isRedirect) {
-        return this.navigateTo(matcher.route.redirect)
-      }
-
-      const from = this.#matchedRoute
-      const to = matcher.route
-
       this.#matchedRoute = matcher.route
-++    this.#params = matcher.extractParams(path)
-++    this.#query = matcher.extractQuery(path)
+      this.#params = matcher.extractParams(path)
+      this.#query = matcher.extractQuery(path)
       this.#pushState(path)
     }
   }
 ----
 
-.Implementing the `#pushState()` method (_router.js_)
-[source,diff]
-----
-  export class HashRouter {
-    // -- snip -- //
+When a route is matched, the `navigateTo()` method will save the matched route, parameters, and query string, and push the new state to the browser history.
+But how does the user get the matched route, parameters, and query string?
+You've saved them in private properties, so you can't access them directly.
 
-    #pushState(path) {
-++    window.history.pushState({}, '', `#${path}`)
-    }
-  }
-----
+Let's add getters for these properties so the user can access them.
+Write the following code in the _router.js_ file:
 
 
 .Getters for the params, query and matched route (_router.js_)
@@ -429,6 +480,79 @@ Add the following line in the _router.js_ file:
   }
 ----
 
+Let's now look into routes that are redirects.
+
+
+=== Handling redirects
+
+When a route is matched, you might want to redirect the user to another route.
+As we covered in the last chapter, such routes can be defined with a `redirect` property, like so:
+
+[source,js]
+----
+const routes = [
+  {
+    path: '/old',
+    redirect: '/new',
+  },
+]
+----
+
+In this example, when the user navigates to the `/old` route, the router should redirect them to the `/new` route.
+
+If you recall from the last chapter, the `RouteMatcher` class has a property `isRedirect` that is set to `true` when the route is a redirect.
+Using this property, you can check if the matched route is a redirect, and if it is, navigate to the route it redirects to.
+You do this by recursively calling the `navigateTo()` method with the route it redirects to.
+
+Add the following code in the _router.js_ file:
+
+
+.Handling redirects (_router.js_)
+[source,js]
+----
+export class HashRouter {
+  // -- snip -- //
+
+  async navigateTo(path) {
+    const matcher = this.#matchers.find((matcher) =>
+      matcher.checkMatch(path)
+    )
+
+    if (matcher == null) {
+      console.warn(`[Router] No route matches path "${path}"`)
+
+      this.#matchedRoute = null
+      this.#params = {}
+      this.#query = {}
+
+      return
+    }
+
+++  if (matcher.isRedirect) {
+++    return this.navigateTo(matcher.route.redirect)
+++  }
+++
+    this.#matchedRoute = matcher.route
+    this.#params = matcher.extractParams(path)
+    this.#query = matcher.extractQuery(path)
+    this.#pushState(path)
+  }
+}
+----
+
+Now, when a route is a redirect, the router will navigate to the route it redirects to.
+Let's implement the `back()` and `forward()` methods.
+
+
+=== Going back and forward in the browser history
+
+When a route is navigated to you push a new state to the browser history.
+Hence, every navigation done from the router is saved in the browser history.
+As a result the user can go back and forward in the browser history using the back and forward buttons in the browser.
+
+Implementing the `back()` and `forward()` methods is as simple as calling the `window.history.back()` and `window.history.forward()` methods, respectively.
+Add the following code in the _router.js_ file:
+
 .Implementing the `back()` and `forward()` methods (_router.js_)
 [source,diff]
 ----
@@ -445,7 +569,8 @@ Add the following line in the _router.js_ file:
   }
 ----
 
-This is what you should have so far:
+With these two methods implemented, you've got the basic functionality of the `HashRouter` class covered.
+This is what you should have so far (don't worry if you added each definition in a different order):
 
 .The `HashRouter` class (_router.js_)
 [source,js]
@@ -532,9 +657,6 @@ export class HashRouter {
     if (matcher.isRedirect) {
       return this.navigateTo(matcher.route.redirect)
     }
-
-    const from = this.#matchedRoute
-    const to = matcher.route
 
     this.#matchedRoute = matcher.route
     this.#params = matcher.extractParams(path)
