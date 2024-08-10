@@ -678,9 +678,121 @@ export class HashRouter {
 }
 ----
 
+Now that we have the basic router covered, let's work on implementing route guards, a mechanism to prevent users from navigating to certain routes.
 
 
 == Implementing route guards
+
+Sometimes, you don't want a given user to enter a route.
+Be it because they lack the permissions, or because some condition isn't met, you want to prevent them from navigating to that route.
+
+A good example here is a user trying to access a route that requires them to be authenticated.
+The guard added to a protected route, say `/admin`, would check if the user is authenticated and redirect them to the login page if they aren't.
+This is how you'd define such a guard:
+
+[source,js]
+----
+const routes = [
+  {
+    path: '/login',
+    component: Login,
+  },
+  {
+    path: '/admin',
+    component: Admin,
+
+    beforeEnter: () => {
+      if (!isAuthenticated()) {
+        return '/login'
+      }
+    },
+  }
+]
+----
+
+In this case, the `beforeEnter()` function uses the `isAuthenticated()` function to check whether the user is authenticated, and returns the `/login` route if they aren't.
+
+To check if the navigation should be allowed you may need to check the route where the navigation is coming from, and the route where the navigation is going to.
+You might ask yourself why is the target route needed if the guard is only checking the current route?
+That's so the same guard function can be used for multiple routes, such in the following example:
+
+[source,js]
+----
+const protectedRoutes = new Set(['/admin', '/settings'])
+
+function checkNavigation(from, to) {
+  const isAuthenticated = checkAuth()
+  if (!isAuthenticated && protectedRoutes.has(to)) {
+    return '/login'
+  }
+}
+----
+
+Now, the `checkNavigation()` function can be used as a guard for multiple routes:
+
+[source,js]
+----
+const routes = [
+  {
+    path: '/admin',
+    component: Admin,
+    beforeEnter: checkNavigation,
+  },
+  {
+    path: '/notifications',
+    component: Notifications,
+    beforeEnter: checkNavigation,
+  },
+  // ...
+]
+----
+
+The `from` parameter--which is the path of the route the navigation is coming from--is useful when you want users to confirm they want to leave the current route.
+An example could be as follows:
+
+[source,js]
+----
+function checkNavigation(from, to) {
+  if (from === '/checkout') {
+    return confirm('Are you sure you want to leave the checkout?')
+  }
+}
+----
+
+
+One last thing we want to take into account is the asynchronous nature of the guard functions.
+The guard functions might need to make an asynchronous call to check if the user is authenticated, or to fetch some data.
+Thus, we want to treat `beforeEnter()` as an asynchronous function.
+
+Let's go back to the _router.js_ file and write a function that checks if the matched route can be navigated to according to the guard function--if there is one.
+We'll call this function `#canChangeRoute()`.
+It's implementation will be as follows:
+
+1. If the route's `beforeEnter` property is not a function, the route can be navigated to.
+2. If the guard function returns `false`, the route can't be navigated to, but we don't want to redirect the user anywhere else.
+3. If the guard function returns a string, the route can't be navigated to, and we want to redirect the user to the route returned by the guard function.
+4. If the guard function returns anything else, the route can be navigated to.
+
+The function needs to return three pieces of information:
+
+- whether the user should be redirected to another route,
+- whether the user should be allowed to navigate to the route,
+- and the path to which the user should be redirected.
+
+We'll return those three pieces of information in an object:
+
+[source,js]
+----
+{
+  shouldRedirect: boolean,
+  shouldNavigate: boolean,
+  redirectPath: string | null,
+}
+----
+
+
+Write the following code in the _router.js_ file:
+
 
 .Checking if the route can be navigated to according to guards (_router.js_)
 [source,js]
@@ -724,6 +836,10 @@ export class HashRouter {
   }
 }
 ----
+
+Now that you have the `#canChangeRoute()` method implemented, you can use it in the `navigateTo()` method to check if the route can be navigated to.
+Include the following code in the `navigateTo()` method in the _router.js_ file:
+
 
 .Using the `#canChangeRoute()` method in the `navigateTo()` method (_router.js_)
 [source,diff]
